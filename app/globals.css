@@ -47,6 +47,7 @@ html.lenis body {
   --color-warning: var(--warning);
   --color-info: var(--info);
   --color-soft: var(--soft);
+  --color-upload-drop: var(--upload-drop);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -73,6 +74,7 @@ html.lenis body {
   --background: #ffffff;
   --foreground: #0f172a;
   --soft: #f8fafc;
+  --upload-drop: color-mix(in srgb, #0f2747 7%, var(--background));
   --card: #ffffff;
   --card-foreground: #0f172a;
   --popover: #ffffff;
@@ -116,6 +118,7 @@ html.lenis body {
   --background: #020617;
   --foreground: #f8fafc;
   --soft: #0f172a;
+  --upload-drop: color-mix(in srgb, #17365f 42%, var(--background));
   --card: #0f172a;
   --card-foreground: #f8fafc;
   --popover: #0f172a;

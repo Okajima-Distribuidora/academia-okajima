@@ -61,6 +61,7 @@ import {
 import type { StudioCategory } from "@/lib/studio/categories/types";
 import { selectTusUploadSession } from "@/lib/studio/uploads/resume";
 import { cn } from "@/lib/utils";
+import { UploadDropAnimation } from "./upload-drop-animation";
 
 export type UploadStatus =
   | "idle"
@@ -149,6 +150,7 @@ export function VideoUploadDialogProvider({
   const [viewingHistoryId, setViewingHistoryId] = useState<string | null>(null);
   const [activeStep, setActiveStep] = useState<UploadStep>("details");
   const [isDragging, setIsDragging] = useState(false);
+  const [isAcceptingFile, setIsAcceptingFile] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -160,6 +162,8 @@ export function VideoUploadDialogProvider({
   const [subcategoryIds, setSubcategoryIds] = useState<number[]>([]);
   const [isSavingDetails, setIsSavingDetails] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const dragDepthRef = useRef(0);
+  const acceptedFileRef = useRef<File | null>(null);
   const processingPollVersionRef = useRef(0);
   const uploadRef = useRef<Upload | null>(null);
   const databaseVideoIdRef = useRef<number | null>(null);
@@ -546,28 +550,50 @@ export function VideoUploadDialogProvider({
   }
 
   function selectFirstVideo(files: FileList | File[]) {
-    if (status !== "idle") return;
+    if (status !== "idle" || isAcceptingFile) return;
     const video = Array.from(files).find((candidate) =>
       candidate.type.startsWith("video/"),
     );
-    if (video) void beginUpload(video);
+    if (!video) return;
+
+    dragDepthRef.current = 0;
+    setIsDragging(false);
+    acceptedFileRef.current = video;
+    setIsAcceptingFile(true);
+  }
+
+  function completeFileAcceptance() {
+    const video = acceptedFileRef.current;
+    if (!video) return;
+
+    acceptedFileRef.current = null;
+    setIsAcceptingFile(false);
+    void beginUpload(video);
+  }
+
+  function handleDragEnter(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    if (status !== "idle" || isAcceptingFile) return;
+    dragDepthRef.current += 1;
+    setIsDragging(true);
   }
 
   function handleDragOver(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
-    if (status !== "idle") return;
+    if (status !== "idle" || isAcceptingFile) return;
     event.dataTransfer.dropEffect = "copy";
-    setIsDragging(true);
   }
 
   function handleDragLeave(event: DragEvent<HTMLDivElement>) {
-    if (event.currentTarget.contains(event.relatedTarget as Node | null))
-      return;
-    setIsDragging(false);
+    event.preventDefault();
+    if (status !== "idle" || isAcceptingFile) return;
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) setIsDragging(false);
   }
 
   function handleDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
+    dragDepthRef.current = 0;
     setIsDragging(false);
     selectFirstVideo(event.dataTransfer.files);
   }
@@ -583,7 +609,7 @@ export function VideoUploadDialogProvider({
   const dialogUpload = viewedUpload ?? currentUpload;
 
   function requestDialogClose() {
-    if (isSavingDetails) return;
+    if (isSavingDetails || isAcceptingFile) return;
     if (!dialogUpload) {
       setOpen(false);
       return;
@@ -678,7 +704,16 @@ export function VideoUploadDialogProvider({
       >
         <DialogContent
           showCloseButton={false}
-          className="h-[calc(100dvh-1rem)] max-h-[50rem] max-w-[calc(100%-1rem)] grid-rows-[auto_auto_1fr_auto] gap-0 overflow-hidden rounded-lg p-0 sm:h-[calc(100dvh-2rem)] sm:max-w-240"
+          className={cn(
+            "h-[calc(100dvh-1rem)] max-h-[50rem] max-w-[calc(100%-1rem)] gap-0 overflow-hidden rounded-lg p-0 sm:h-[calc(100dvh-2rem)] sm:max-w-240",
+            dialogUpload
+              ? "grid-rows-[auto_auto_1fr_auto]"
+              : "grid-rows-[auto_1fr]",
+          )}
+          onDragEnter={dialogUpload ? undefined : handleDragEnter}
+          onDragOver={dialogUpload ? undefined : handleDragOver}
+          onDragLeave={dialogUpload ? undefined : handleDragLeave}
+          onDrop={dialogUpload ? undefined : handleDrop}
         >
           <DialogHeader className="flex-row items-center justify-between gap-4 border-b px-5 py-4 sm:px-6">
             <div className="flex min-w-0 flex-col gap-1">
@@ -698,7 +733,7 @@ export function VideoUploadDialogProvider({
                   variant="ghost"
                   size="icon-lg"
                   aria-label="Fechar envio de vídeo"
-                  disabled={isSavingDetails}
+                  disabled={isSavingDetails || isAcceptingFile}
                 />
               }
             >
@@ -760,13 +795,9 @@ export function VideoUploadDialogProvider({
           ) : (
             <div
               className={cn(
-                "flex h-full min-h-0 flex-1 flex-col transition-colors",
-                isDragging && "bg-muted/60",
+                "flex h-full min-h-0 flex-1 flex-col border border-transparent transition-colors",
+                isDragging && "border-dashed border-primary/60 bg-upload-drop",
               )}
-              onDragEnter={handleDragOver}
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
             >
               <input
                 ref={fileInputRef}
@@ -782,8 +813,17 @@ export function VideoUploadDialogProvider({
               />
               <Empty className="h-full min-h-0 flex-1 rounded-none border-0 px-5 py-8">
                 <EmptyHeader className="max-w-md gap-3">
-                  <EmptyMedia className="mb-2 size-28 rounded-full bg-muted text-muted-foreground [&_svg]:size-12">
-                    <IconUpload aria-hidden="true" stroke={1.6} />
+                  <EmptyMedia className="mb-2 size-48 text-muted-foreground">
+                    <UploadDropAnimation
+                      phase={
+                        isAcceptingFile
+                          ? "accepted"
+                          : isDragging
+                            ? "dragging"
+                            : "idle"
+                      }
+                      onAcceptedAnimationComplete={completeFileAcceptance}
+                    />
                   </EmptyMedia>
                   <EmptyTitle className="text-base">
                     Arraste e solte um arquivo de vídeo para fazer o envio
@@ -798,12 +838,18 @@ export function VideoUploadDialogProvider({
                     variant="inverse"
                     size="lg"
                     className="rounded-full px-5"
+                    disabled={isAcceptingFile}
                     onClick={() => fileInputRef.current?.click()}
                   >
                     Selecionar arquivo
                   </Button>
                 </EmptyContent>
               </Empty>
+              <footer className="px-5 py-5 text-center text-xs leading-relaxed text-muted-foreground sm:px-8">
+                Ao enviar vídeos, você confirma que possui os direitos
+                necessários sobre o conteúdo e autoriza seu processamento pela
+                plataforma.
+              </footer>
             </div>
           )}
 
@@ -818,12 +864,7 @@ export function VideoUploadDialogProvider({
               isSaving={isSavingDetails}
               onFinish={requestDialogClose}
             />
-          ) : (
-            <footer className="px-5 py-5 text-center text-xs leading-relaxed text-muted-foreground sm:px-8">
-              Ao enviar vídeos, você confirma que possui os direitos necessários
-              sobre o conteúdo e autoriza seu processamento pela plataforma.
-            </footer>
-          )}
+          ) : null}
         </DialogContent>
       </Dialog>
       {!open && historyVisible && uploadItems.length > 0 ? (
