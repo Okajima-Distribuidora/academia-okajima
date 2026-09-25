@@ -2,6 +2,7 @@
 
 import {
   IconAlertTriangle,
+  IconCancel,
   IconChartBar,
   IconClock,
   IconDotsVertical,
@@ -13,14 +14,16 @@ import {
   IconTrash,
   IconUpload,
   IconVideo,
+  IconVideoOff,
   IconWorld,
 } from "@tabler/icons-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
-
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
 import { VideoWarningIcons } from "@/components/studio/content/video-warning-icons";
 import { StudioPageHeader } from "@/components/studio/layout/studio-page-header";
+import { StudioPagination } from "@/components/studio/layout/studio-pagination";
 import { useVideoUploadState } from "@/components/studio/uploads/video-upload-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -52,15 +55,6 @@ import {
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
 import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
-import {
   Popover,
   PopoverContent,
   PopoverDescription,
@@ -69,6 +63,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -85,6 +80,7 @@ import {
   useStudioContent,
   useUpdateStudioVisibility,
 } from "@/hooks/queries/use-studio-content";
+import type { StudioCategory } from "@/lib/studio/categories/types";
 import type {
   StudioContentItem,
   StudioContentPage,
@@ -92,12 +88,20 @@ import type {
   StudioVideoPrivacy,
 } from "@/lib/studio/content/contracts";
 import {
+  contentSearchParams,
+  getContentPageHref,
+  parseContentFilters,
+  type StudioContentFilters,
+} from "@/lib/studio/content/filters";
+import {
   getUploadProgressLabel,
   isInterruptedUpload,
   isTransientUploadStatus,
   mergeActiveUpload,
 } from "@/lib/studio/content/upload-view";
 import { cn } from "@/lib/utils";
+import { ContentFilters } from "./content-filters";
+import { FeaturedPrivacyDialog } from "./featured-privacy-dialog";
 
 const tabs = [
   { value: "videos", label: "Vídeos" },
@@ -107,16 +111,35 @@ const tabs = [
 export function ContentManager({
   activeType,
   content,
+  filters,
+  categories,
 }: {
   activeType: StudioContentType;
   content: StudioContentPage;
+  filters: StudioContentFilters;
+  categories: StudioCategory[];
 }) {
   const { activeUpload } = useVideoUploadState();
+  const router = useRouter();
+  const [filterPending, startFilterTransition] = useTransition();
+  const [filterAction, setFilterAction] = useState<"apply" | "clear">("apply");
+  function applyFilters(next: StudioContentFilters, action: "apply" | "clear") {
+    setFilterAction(action);
+    const normalized = parseContentFilters(
+      contentSearchParams(activeType, 1, next),
+    );
+    startFilterTransition(() => {
+      router.push(getContentPageHref(activeType, 1, normalized), {
+        scroll: false,
+      });
+    });
+  }
   const { data } = useStudioContent({
     type: activeType,
     page: content.page,
     initialData: content,
     activeUpload,
+    filters,
   });
 
   const items = data.items.map((item) =>
@@ -141,7 +164,9 @@ export function ContentManager({
                 key={tab.value}
                 value={tab.value}
                 nativeButton={false}
-                render={<Link href={getContentPageHref(tab.value, 1)} />}
+                render={
+                  <Link href={getContentPageHref(tab.value, 1, filters)} />
+                }
                 className="px-1.5"
               >
                 {tab.label}
@@ -151,11 +176,49 @@ export function ContentManager({
         </Tabs>
       </header>
 
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border bg-card">
-        {items.length > 0 ? (
+      <ContentFilters
+        type={activeType}
+        key={JSON.stringify([activeType, filters])}
+        filters={filters}
+        categories={categories}
+        pendingAction={filterPending ? filterAction : null}
+        onApply={applyFilters}
+      />
+
+      <div
+        aria-busy={filterPending}
+        className="flex min-w-0 shrink-0 flex-col overflow-hidden rounded-lg border bg-card"
+      >
+        {filterPending ? (
+          <div role="status" aria-label="Carregando vídeos">
+            <span className="sr-only">Carregando vídeos...</span>
+            <div aria-hidden="true" className="divide-y">
+              <div className="flex h-10 items-center gap-6 px-5">
+                <Skeleton className="size-4" />
+                <Skeleton className="h-4 w-24" />
+              </div>
+              {[0, 1, 2, 3, 4].map((row) => (
+                <div key={row} className="flex h-24 items-center gap-4 px-5">
+                  <Skeleton className="size-4 shrink-0" />
+                  <Skeleton className="h-16 w-28 shrink-0" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-3">
+                    <Skeleton className="h-4 w-3/4 max-w-72" />
+                    <Skeleton className="h-3 w-1/2 max-w-48" />
+                  </div>
+                  <Skeleton className="hidden h-4 w-24 md:block" />
+                  <Skeleton className="hidden h-4 w-32 lg:block" />
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : items.length > 0 ? (
           <>
             <ContentTable items={items} />
-            <ContentPagination activeType={activeType} content={data} />
+            <ContentPagination
+              activeType={activeType}
+              content={data}
+              filters={filters}
+            />
           </>
         ) : (
           <Empty className="min-h-96 border-0">
@@ -181,114 +244,24 @@ export function ContentManager({
 function ContentPagination({
   activeType,
   content,
+  filters,
 }: {
   activeType: StudioContentType;
   content: StudioContentPage;
+  filters: StudioContentFilters;
 }) {
-  const firstItem =
-    content.totalItems === 0 ? 0 : (content.page - 1) * content.pageSize + 1;
-  const lastItem = Math.min(
-    content.totalItems,
-    content.page * content.pageSize,
-  );
-  const pages = getVisiblePages(content.page, content.totalPages);
-
   return (
-    <footer className="flex min-h-16 shrink-0 flex-col gap-3 border-t px-4 py-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-5">
-      <span>
-        {firstItem}-{lastItem} de {formatStudioNumber(content.totalItems)}
-      </span>
-      <Pagination className="mx-0 w-auto justify-end">
-        <PaginationContent>
-          <PaginationItem>
-            <PaginationPrevious
-              href={getContentPageHref(
-                activeType,
-                Math.max(1, content.page - 1),
-              )}
-              aria-disabled={content.page <= 1}
-              className={
-                content.page <= 1 ? "pointer-events-none opacity-50" : undefined
-              }
-            />
-          </PaginationItem>
-          {pages.map((page, index) =>
-            page === "ellipsis" ? (
-              <PaginationItem key={`ellipsis-${index}`}>
-                <PaginationEllipsis />
-              </PaginationItem>
-            ) : (
-              <PaginationItem key={page}>
-                <PaginationLink
-                  href={getContentPageHref(activeType, page)}
-                  isActive={page === content.page}
-                >
-                  {page}
-                </PaginationLink>
-              </PaginationItem>
-            ),
-          )}
-          <PaginationItem>
-            <PaginationNext
-              href={getContentPageHref(
-                activeType,
-                Math.min(content.totalPages, content.page + 1),
-              )}
-              aria-disabled={content.page >= content.totalPages}
-              className={
-                content.page >= content.totalPages
-                  ? "pointer-events-none opacity-50"
-                  : undefined
-              }
-            />
-          </PaginationItem>
-        </PaginationContent>
-      </Pagination>
-    </footer>
+    <StudioPagination
+      page={content.page}
+      pageSize={content.pageSize}
+      totalItems={content.totalItems}
+      href={(page) => getContentPageHref(activeType, page, filters)}
+    />
   );
-}
-
-function getContentPageHref(activeType: StudioContentType, page: number) {
-  const params = new URLSearchParams();
-
-  if (activeType === "shorts") params.set("tipo", "shorts");
-  if (page > 1) params.set("pagina", String(page));
-  const query = params.toString();
-  return query ? `/studio/conteudo?${query}` : "/studio/conteudo";
-}
-
-function getVisiblePages(
-  currentPage: number,
-  totalPages: number,
-): Array<number | "ellipsis"> {
-  if (totalPages <= 5) {
-    return Array.from({ length: totalPages }, (_, index) => index + 1);
-  }
-
-  if (currentPage <= 3) return [1, 2, 3, 4, "ellipsis", totalPages];
-  if (currentPage >= totalPages - 2)
-    return [
-      1,
-      "ellipsis",
-      totalPages - 3,
-      totalPages - 2,
-      totalPages - 1,
-      totalPages,
-    ];
-
-  return [
-    1,
-    "ellipsis",
-    currentPage - 1,
-    currentPage,
-    currentPage + 1,
-    "ellipsis",
-    totalPages,
-  ];
 }
 
 function ContentTable({ items }: { items: StudioContentItem[] }) {
-  const { activeUpload, cancelUploadById, resumeUploadById } =
+  const { activeUpload, cancelUploadById, resumeUploadById, openDialog } =
     useVideoUploadState();
   const cancelUpload = useCancelStudioUpload();
   const deleteVideo = useDeleteStudioVideo();
@@ -302,6 +275,28 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
     useState<StudioContentItem | null>(null);
   const [selectedPrivacy, setSelectedPrivacy] =
     useState<StudioVideoPrivacy | null>(null);
+  const [featuredPrivacyTarget, setFeaturedPrivacyTarget] =
+    useState<StudioContentItem | null>(null);
+
+  async function confirmFeaturedPrivacy(removeFeatured: boolean) {
+    if (!featuredPrivacyTarget || updateVisibility.isPending) return;
+    try {
+      await updateVisibility.mutateAsync({
+        item: featuredPrivacyTarget,
+        privacy: 1,
+        confirmFeatured: true,
+        removeFeatured,
+      });
+      setFeaturedPrivacyTarget(null);
+    } catch (error) {
+      toast.add({
+        title: "Não foi possível alterar a visibilidade",
+        description:
+          error instanceof Error ? error.message : "Tente novamente.",
+        type: "error",
+      });
+    }
+  }
   const [pendingResume, setPendingResume] = useState<StudioContentItem | null>(
     null,
   );
@@ -341,13 +336,13 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
       setPendingDeletion(null);
       toast.add({
         title: "Vídeo excluído",
-        description: "O registro foi removido da lista de conteúdo.",
+        description: "O vídeo foi removido da lista de conteúdo.",
         type: "success",
       });
     } catch {
       toast.add({
         title: "Não foi possível excluir o vídeo",
-        description: "O vídeo continua disponível na lista.",
+        description: "O vídeo permanece disponível na lista.",
         type: "error",
       });
     }
@@ -431,6 +426,14 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
 
   return (
     <>
+      {featuredPrivacyTarget ? (
+        <FeaturedPrivacyDialog
+          title={featuredPrivacyTarget.title}
+          pending={updateVisibility.isPending}
+          onCancel={() => setFeaturedPrivacyTarget(null)}
+          onConfirm={(remove) => void confirmFeaturedPrivacy(remove)}
+        />
+      ) : null}
       <input
         ref={resumeInputRef}
         type="file"
@@ -444,7 +447,7 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
           event.target.value = "";
         }}
       />
-      <div className="min-w-0 flex-1 overflow-x-auto">
+      <div className="min-w-0 overflow-x-auto">
         <Table className="min-w-6xl table-fixed">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
@@ -484,6 +487,8 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                     >
                       {isInterruptedUpload(item, activeUpload) ? (
                         <IconAlertTriangle aria-hidden="true" stroke={1.7} />
+                      ) : item.uploadStatus === "cancelled" ? (
+                        <IconVideoOff aria-hidden="true" stroke={1.7} />
                       ) : item.thumbnailUrl ? (
                         <Image
                           src={item.thumbnailUrl}
@@ -497,6 +502,7 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                         <IconVideo aria-hidden="true" stroke={1.7} />
                       )}
                       {item.duration &&
+                      item.uploadStatus !== "cancelled" &&
                       !isInterruptedUpload(item, activeUpload) ? (
                         <span className="absolute right-1 bottom-1 rounded-sm bg-foreground px-1 py-0.5 text-[0.6875rem] font-semibold leading-none text-background">
                           {item.duration}
@@ -551,9 +557,18 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                             <span>Processando vídeo...</span>
                           </div>
                         ) : item.uploadStatus === "cancelled" ? (
-                          <span className="block text-xs leading-7 text-muted-foreground">
-                            Envio cancelado
-                          </span>
+                          <div className="hidden h-8 items-center gap-1 group-hover/content-row:flex group-focus-within/content-row:flex">
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Excluir ${item.title}`}
+                              title="Excluir vídeo"
+                              disabled={deletingId !== null}
+                              onClick={() => setPendingDeletion(item)}
+                            >
+                              <IconTrash aria-hidden="true" />
+                            </Button>
+                          </div>
                         ) : (
                           <span className="block max-w-lg truncate text-xs leading-7 text-muted-foreground group-hover/content-row:hidden group-focus-within/content-row:hidden">
                             {item.description}
@@ -580,7 +595,14 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              aria-label={`Ver analytics de ${item.title}`}
+                              nativeButton={false}
+                              render={
+                                <Link
+                                  href={`/studio/conteudo/${item.publicId}?aba=analises`}
+                                />
+                              }
+                              aria-label={`Ver análises de ${item.title}`}
+                              title="Análises"
                             >
                               <IconChartBar
                                 aria-hidden="true"
@@ -607,11 +629,33 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                               variant="ghost"
                               size="icon-sm"
                               aria-label={`Abrir player de ${item.title}`}
+                              nativeButton={!item.watchHref}
+                              render={
+                                item.watchHref ? (
+                                  <Link href={item.watchHref} />
+                                ) : undefined
+                              }
+                              disabled={!item.watchHref}
+                              title={
+                                item.watchHref
+                                  ? "Assistir vídeo"
+                                  : "Vídeo indisponível na página de assistir"
+                              }
                             >
                               <IconPlayerPlay
                                 aria-hidden="true"
                                 className="size-4.5"
                               />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Excluir ${item.title}`}
+                              title="Excluir vídeo"
+                              disabled={deletingId !== null}
+                              onClick={() => setPendingDeletion(item)}
+                            >
+                              <IconTrash aria-hidden="true" />
                             </Button>
                             <Button
                               variant="ghost"
@@ -732,9 +776,13 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                           <FieldLegend>Salvar ou publicar</FieldLegend>
                           <RadioGroup
                             value={String(selectedPrivacy ?? item.privacy)}
-                            onValueChange={(value) =>
-                              setSelectedPrivacy(value === "1" ? 1 : 0)
-                            }
+                            onValueChange={(value) => {
+                              if (value === "1" && item.featured > 0) {
+                                setFeaturedPrivacyTarget(item);
+                                setPendingVisibility(null);
+                                setSelectedPrivacy(null);
+                              } else setSelectedPrivacy(value === "1" ? 1 : 0);
+                            }}
                             className="gap-4"
                           >
                             <Field orientation="horizontal">
@@ -790,8 +838,19 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                       </PopoverContent>
                     </Popover>
                   ) : (
-                    <div className="flex min-w-0 items-center gap-2">
-                      {isTransientUploadStatus(item.uploadStatus) ? (
+                    <div
+                      className={cn(
+                        "flex min-w-0 items-center gap-2",
+                        item.uploadStatus === "cancelled" && "text-destructive",
+                      )}
+                    >
+                      {item.uploadStatus === "cancelled" ? (
+                        <IconCancel
+                          aria-hidden="true"
+                          className="size-4 shrink-0"
+                          stroke={1.7}
+                        />
+                      ) : isTransientUploadStatus(item.uploadStatus) ? (
                         <IconClock
                           aria-hidden="true"
                           className="size-4 shrink-0"
@@ -805,7 +864,9 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                         />
                       )}
                       <span className="truncate font-medium">
-                        {item.visibilityLabel}
+                        {item.uploadStatus === "cancelled"
+                          ? "Cancelado"
+                          : item.visibilityLabel}
                       </span>
                     </div>
                   )}
@@ -828,7 +889,49 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                     </span>
                   </div>
                 </TableCell>
-                {item.uploadStatus === "uploading" && item.vimeoId ? (
+                {item.uploadStatus === "cancelled" ? (
+                  <TableCell colSpan={2} className="text-right">
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={
+                          deletingId !== null ||
+                          (activeUpload !== null &&
+                            [
+                              "preparing",
+                              "uploading",
+                              "processing",
+                              "cancelling",
+                            ].includes(activeUpload.status))
+                        }
+                        onClick={openDialog}
+                      >
+                        <IconUpload
+                          data-icon="inline-start"
+                          aria-hidden="true"
+                        />
+                        Enviar novamente
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={deletingId !== null}
+                        onClick={() => setPendingDeletion(item)}
+                      >
+                        <IconTrash
+                          data-icon="inline-start"
+                          aria-hidden="true"
+                        />
+                        {deletingId === item.id
+                          ? "Excluindo..."
+                          : "Excluir vídeo"}
+                      </Button>
+                    </div>
+                  </TableCell>
+                ) : item.uploadStatus === "uploading" && item.vimeoId ? (
                   <TableCell colSpan={2} className="text-right">
                     <div className="flex justify-end gap-2">
                       {isInterruptedUpload(item, activeUpload) ? (
@@ -946,8 +1049,8 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
           <DialogHeader>
             <DialogTitle>Excluir vídeo?</DialogTitle>
             <DialogDescription>
-              O vídeo será removido do Vimeo e deixará de aparecer no Studio. O
-              registro permanecerá no banco como excluído.
+              Você está prestes a excluir o vídeo. Tem certeza que deseja
+              excluir o vídeo “{pendingDeletion?.title}” da Academia?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

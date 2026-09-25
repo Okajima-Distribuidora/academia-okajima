@@ -12,6 +12,10 @@ import type {
   StudioContentType,
   StudioVideoPrivacy,
 } from "@/lib/studio/content/contracts";
+import {
+  contentSearchParams,
+  type StudioContentFilters,
+} from "@/lib/studio/content/filters";
 import { shouldPollStudioContent } from "@/lib/studio/content/upload-view";
 
 export function useStudioContent({
@@ -19,25 +23,26 @@ export function useStudioContent({
   page,
   initialData,
   activeUpload,
+  filters,
 }: {
   type: StudioContentType;
   page: number;
   initialData: StudioContentPage;
   activeUpload: ActiveVideoUpload | null;
+  filters: StudioContentFilters;
 }) {
   const queryClient = useQueryClient();
-  const queryKey = queryKeys.studio.content.page(type, page);
+  const queryKey = queryKeys.studio.content.page(type, page, filters);
   const activeUploadId = activeUpload?.databaseVideoId ?? null;
 
   const query = useQuery({
     queryKey,
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (type === "shorts") params.set("tipo", "shorts");
-      if (page > 1) params.set("pagina", String(page));
+    queryFn: async ({ signal }) => {
+      const params = contentSearchParams(type, page, filters);
 
       const next = await apiRequest<StudioContentPage>(
         `/api/studio/content?${params}`,
+        { signal },
       );
       const previous = queryClient.getQueryData<StudioContentPage>(queryKey);
       return {
@@ -62,7 +67,7 @@ export function useStudioContent({
   useEffect(() => {
     if (!activeUploadId || page !== 1 || type !== "videos") return;
     void queryClient.invalidateQueries({
-      queryKey: queryKeys.studio.content.page(type, page),
+      queryKey: queryKeys.studio.content.all,
     });
   }, [activeUploadId, page, queryClient, type]);
 
@@ -77,23 +82,36 @@ type CancelUploadInput = {
 type UpdateVisibilityInput = {
   item: StudioContentItem;
   privacy: StudioVideoPrivacy;
+  confirmFeatured?: boolean;
+  removeFeatured?: boolean;
 };
 
 type DeleteVideoInput = {
   item: StudioContentItem;
 };
 
+export function useInvalidateStudioContent() {
+  const queryClient = useQueryClient();
+  return () =>
+    queryClient.invalidateQueries({ queryKey: queryKeys.studio.all });
+}
+
 export function useUpdateStudioVisibility() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ item, privacy }: UpdateVisibilityInput) =>
+    mutationFn: ({
+      item,
+      privacy,
+      confirmFeatured,
+      removeFeatured,
+    }: UpdateVisibilityInput) =>
       apiRequest<{ privacy: StudioVideoPrivacy; visibilityLabel: string }>(
         `/api/studio/content/${encodeURIComponent(item.publicId)}/visibility`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ privacy }),
+          body: JSON.stringify({ privacy, confirmFeatured, removeFeatured }),
         },
       ),
     onMutate: async ({ item, privacy }) => {
@@ -225,7 +243,12 @@ function updateVisibilityItem(
         ? {
             ...item,
             privacy,
-            visibilityLabel: privacy === 0 ? "Público" : "Privado",
+            visibilityLabel:
+              privacy === 0
+                ? "Público"
+                : privacy === 2
+                  ? "Não listado"
+                  : "Privado",
           }
         : item,
     ),

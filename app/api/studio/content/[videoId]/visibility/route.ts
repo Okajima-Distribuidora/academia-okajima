@@ -1,13 +1,16 @@
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
-
 import { authorizeStudioRequest } from "@/lib/auth/session";
 import {
   getStudioVisibilityLabel,
   updateStudioVideoPrivacy,
 } from "@/lib/studio/content";
+import { FeaturedPrivacyConfirmationError } from "@/lib/studio/content/featured-privacy";
 
 const visibilityRequestSchema = z.object({
-  privacy: z.union([z.literal(0), z.literal(1)]),
+  privacy: z.union([z.literal(0), z.literal(1), z.literal(2)]),
+  confirmFeatured: z.boolean().optional(),
+  removeFeatured: z.boolean().optional(),
 });
 
 export async function PATCH(
@@ -28,11 +31,23 @@ export async function PATCH(
   }
 
   const { videoId } = await context.params;
-  const updated = await updateStudioVideoPrivacy(videoId, body.data.privacy);
+  let updated: boolean;
+  try {
+    updated = await updateStudioVideoPrivacy(
+      videoId,
+      body.data.privacy,
+      body.data,
+    );
+  } catch (error) {
+    if (error instanceof FeaturedPrivacyConfirmationError)
+      return Response.json({ message: error.message }, { status: 409 });
+    throw error;
+  }
   if (!updated) {
     return Response.json({ message: "Vídeo não encontrado." }, { status: 404 });
   }
 
+  revalidatePath("/", "layout");
   return Response.json({
     privacy: body.data.privacy,
     visibilityLabel: getStudioVisibilityLabel(body.data.privacy),

@@ -2,7 +2,7 @@ import type { VideoUploadStatus } from "@/lib/db/types";
 import type { StudioVideoWarning } from "@/lib/studio/content/warnings";
 
 export type StudioContentType = "videos" | "shorts";
-export type StudioVideoPrivacy = 0 | 1;
+export type StudioVideoPrivacy = 0 | 1 | 2;
 
 export interface StudioContentItem {
   id: number;
@@ -11,6 +11,7 @@ export interface StudioContentItem {
   description: string;
   duration: string;
   privacy: StudioVideoPrivacy;
+  featured: number;
   visibilityLabel: string;
   dateLabel: string;
   statusLabel: string;
@@ -21,6 +22,7 @@ export interface StudioContentItem {
   fileSize: number;
   subcategoryIds: number[];
   vimeoId: string | null;
+  watchHref: string | null;
   uploadStatus: VideoUploadStatus;
   uploadActionStatus?: "cancelling";
   uploadStartedAt: string;

@@ -4,6 +4,7 @@ import {
   getStudioContentType,
   listStudioContent,
 } from "@/lib/studio/content";
+import { parseContentFilters } from "@/lib/studio/content/filters";
 
 export async function GET(request: Request) {
   const unauthorized = await authorizeStudioRequest();
@@ -15,6 +16,7 @@ export async function GET(request: Request) {
     getStudioContentPage(searchParams.get("pagina") ?? undefined),
     {
       resolveVimeoPresentation: false,
+      filters: parseContentFilters(searchParams),
     },
   );
 

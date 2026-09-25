@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getStudioVideoWarnings } from "../../lib/studio/content/warnings";
+import {
+  getStudioVideoWarnings,
+  studioVideoWarningLevels,
+} from "../../lib/studio/content/warnings";
+
+test("missing category has urgent color priority without changing warning identifiers", () => {
+  assert.equal(studioVideoWarningLevels["missing-category"], "urgent");
+  assert.equal(studioVideoWarningLevels["missing-description"], "warning");
+});
 
 test("returns every missing video metadata warning", () => {
   assert.deepEqual(

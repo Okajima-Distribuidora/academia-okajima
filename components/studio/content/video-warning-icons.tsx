@@ -7,13 +7,24 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
-import type { StudioVideoWarning } from "@/lib/studio/content/warnings";
+import {
+  type StudioVideoWarning,
+  type StudioVideoWarningLevel,
+  studioVideoWarningLevels,
+} from "@/lib/studio/content/warnings";
+import { cn } from "@/lib/utils";
+
+const warningLevelStyles = {
+  warning: "border-warning/40 bg-warning/10 text-warning hover:bg-warning/20",
+  urgent:
+    "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20",
+} satisfies Record<StudioVideoWarningLevel, string>;
 
 const warningDetails = {
   "missing-category": {
     title: "Sem categoria",
     description:
-      "Este vídeo ainda não está vinculado a uma subcategoria da Academia.",
+      "Este vídeo ainda não está vinculado a uma subcategoria, sem essa configuração o vídeo ainda não será listado na academia.",
     icon: IconCategoryMinus,
   },
   "missing-description": {
@@ -50,7 +61,10 @@ export function VideoWarningIcons({
               render={
                 <button
                   type="button"
-                  className="grid size-7 place-items-center rounded-full border border-warning/40 bg-warning/10 text-warning outline-none transition-colors hover:bg-warning/20 focus-visible:ring-2 focus-visible:ring-ring"
+                  className={cn(
+                    "grid size-7 place-items-center rounded-full border outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                    warningLevelStyles[studioVideoWarningLevels[warning]],
+                  )}
                   aria-label={details.title}
                 />
               }

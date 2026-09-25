@@ -1,5 +1,12 @@
 export type StudioVideoWarning = "missing-category" | "missing-description";
 
+export type StudioVideoWarningLevel = "warning" | "urgent";
+
+export const studioVideoWarningLevels = {
+  "missing-category": "urgent",
+  "missing-description": "warning",
+} as const satisfies Record<StudioVideoWarning, StudioVideoWarningLevel>;
+
 export function getStudioVideoWarnings({
   hasCategory,
   description,

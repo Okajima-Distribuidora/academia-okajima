@@ -1,15 +1,18 @@
 import "server-only";
 
 import { sql } from "kysely";
-
 import { getDb } from "@/lib/db";
 import type { VideoUploadStatus } from "@/lib/db/types";
 import {
   decodeLegacyText,
   extractVimeoId,
-  listVideoComments,
+  listVideoCategorySummaries,
+  listVideoCommentsPage,
+  VIDEO_COMMENTS_PAGE_SIZE,
   type VideoComment,
 } from "@/lib/home/catalog";
+import { videoWatchHref } from "@/lib/home/navigation";
+import { absoluteSiteUrl } from "@/lib/site-url";
 import type {
   StudioContentItem,
   StudioContentPage,
@@ -21,11 +24,21 @@ import {
   type StudioVideoWarning,
 } from "@/lib/studio/content/warnings";
 import {
+  lockFeaturedSelection,
+  reconcileFeaturedSelection,
+} from "@/lib/studio/featured/replacements";
+import { deleteVimeoVideo } from "@/lib/vimeo/uploads";
+import {
   getVimeoVideoPresentation,
   listVimeoVideoThumbnails,
   type VimeoVideoThumbnail,
 } from "@/lib/vimeo/videos";
-import { deleteVimeoVideo } from "@/lib/vimeo/uploads";
+import {
+  type FeaturedPrivacyDecision,
+  featuredPrivacyUpdate,
+} from "./featured-privacy";
+import { filterStudioContent } from "./filter-query";
+import { emptyContentFilters, type StudioContentFilters } from "./filters";
 
 export const STUDIO_CONTENT_PAGE_SIZE = 30;
 
@@ -36,12 +49,15 @@ export type {
 } from "@/lib/studio/content/contracts";
 
 export interface StudioVideoDetails {
+  thumbnailCacheStale: boolean;
+  watchHref: string | null;
   id: number;
   publicId: string;
   title: string;
   description: string;
   duration: string;
   privacy: number;
+  featured: number;
   visibilityLabel: string;
   statusLabel: string;
   dateLabel: string;
@@ -54,6 +70,10 @@ export interface StudioVideoDetails {
   selectedSubcategoryId: number | null;
   categoryLabel: string | null;
   commentsList: VideoComment[];
+  commentsPage: number;
+  commentsTotalPages: number;
+  commentsPageSize: number;
+  categories: { id: number; categoryName: string; subcategoryName: string }[];
   warnings: StudioVideoWarning[];
 }
 
@@ -104,7 +124,7 @@ function readOptionalNumber(formData: FormData, key: string): number | null {
 }
 
 function normalizeEditablePrivacy(value: number): StudioVideoPrivacy {
-  return value === 1 ? 1 : 0;
+  return value === 2 ? 2 : value === 1 ? 1 : 0;
 }
 
 export function getStudioStatusLabel(privacy: number): string {
@@ -116,19 +136,24 @@ export async function listStudioContent(
   requestedPage = 1,
   options: {
     resolveVimeoPresentation?: boolean;
+    filters?: StudioContentFilters;
   } = {},
 ): Promise<StudioContentPage> {
   const isShort = type === "shorts" ? 1 : 0;
   const db = getDb();
-  const totalRow = await db
-    .selectFrom("videos")
+  const baseQuery = filterStudioContent(
+    db
+      .selectFrom("videos")
+      .where("videos.converted", "!=", 2)
+      .where("videos.is_movie", "=", 0)
+      .where("videos.live_time", "=", 0)
+      .where("videos.is_short", "=", isShort)
+      .where("videos.upload_status", "!=", "deleted")
+      .where("videos.deleted_at", "is", null),
+    options.filters ?? emptyContentFilters,
+  );
+  const totalRow = await baseQuery
     .select(({ fn }) => fn.countAll<number>().as("total"))
-    .where("videos.converted", "!=", 2)
-    .where("videos.is_movie", "=", 0)
-    .where("videos.live_time", "=", 0)
-    .where("videos.is_short", "=", isShort)
-    .where("videos.upload_status", "!=", "deleted")
-    .where("videos.deleted_at", "is", null)
     .executeTakeFirst();
   const totalItems = Number(totalRow?.total ?? 0);
   const totalPages = Math.max(
@@ -137,8 +162,7 @@ export async function listStudioContent(
   );
   const page = Math.min(Math.max(1, requestedPage), totalPages);
 
-  let contentQuery = db
-    .selectFrom("videos")
+  let contentQuery = baseQuery
     .select([
       "videos.id",
       "videos.video_id",
@@ -153,6 +177,7 @@ export async function listStudioContent(
       "videos.publication_date",
       "videos.views",
       "videos.privacy",
+      "videos.featured",
       "videos.approved",
       "videos.active",
       "videos.upload_status",
@@ -183,13 +208,7 @@ export async function listStudioContent(
         .select(({ fn }) => fn.countAll<number>().as("total"))
         .whereRef("academy_video_subcategories.video_id", "=", "videos.id")
         .as("categoryLinks"),
-    )
-    .where("videos.converted", "!=", 2)
-    .where("videos.is_movie", "=", 0)
-    .where("videos.live_time", "=", 0)
-    .where("videos.is_short", "=", isShort)
-    .where("videos.upload_status", "!=", "deleted")
-    .where("videos.deleted_at", "is", null);
+    );
 
   contentQuery = contentQuery
     .orderBy(
@@ -223,6 +242,9 @@ export async function listStudioContent(
   }
 
   const shouldResolveVimeo = options.resolveVimeoPresentation ?? true;
+  const categories = await listVideoCategorySummaries(
+    rows.map((video) => video.id),
+  );
   const items = await Promise.all(
     rows.map(async (video) => {
       const vimeoId = extractVimeoId(video.vimeo, video.video_location);
@@ -245,6 +267,7 @@ export async function listStudioContent(
         description: description || "Sem descrição",
         duration: video.duration.trim(),
         privacy: normalizeEditablePrivacy(video.privacy),
+        featured: video.featured,
         visibilityLabel: isPending
           ? "Pendente"
           : getStudioVisibilityLabel(video.privacy),
@@ -257,6 +280,13 @@ export async function listStudioContent(
         fileSize: Number(video.size),
         subcategoryIds: subcategoryIdsByVideo.get(video.id) ?? [],
         vimeoId,
+        watchHref:
+          vimeoId && uploadStatus === "ready" && categories.get(video.id)?.slug
+            ? videoWatchHref(
+                { slug: categories.get(video.id)!.slug },
+                { vimeoId },
+              )
+            : null,
         uploadStatus,
         uploadStartedAt: video.upload_started_at.toISOString(),
         uploadStatusUpdatedAt: video.upload_status_updated_at.toISOString(),
@@ -283,25 +313,42 @@ export async function listStudioContent(
 export async function updateStudioVideoPrivacy(
   publicId: string,
   privacy: StudioVideoPrivacy,
+  decision: FeaturedPrivacyDecision = {},
 ): Promise<boolean> {
-  const video = await getDb()
-    .selectFrom("videos")
-    .select("id")
-    .where("video_id", "=", publicId)
-    .where("converted", "!=", 2)
-    .where("is_movie", "=", 0)
-    .where("live_time", "=", 0)
-    .executeTakeFirst();
+  return getDb()
+    .transaction()
+    .execute(async (trx) => {
+      await lockFeaturedSelection(trx);
+      await reconcileFeaturedSelection(trx);
+      const video = await trx
+        .selectFrom("videos")
+        .select(["id", "featured", "privacy"])
+        .where("video_id", "=", publicId)
+        .where("converted", "!=", 2)
+        .where("is_movie", "=", 0)
+        .where("live_time", "=", 0)
+        .forUpdate()
+        .executeTakeFirst();
 
-  if (!video) return false;
+      if (!video) return false;
 
-  await getDb()
-    .updateTable("videos")
-    .set({ privacy })
-    .where("id", "=", video.id)
-    .executeTakeFirst();
+      await trx
+        .updateTable("videos")
+        .set({
+          privacy,
+          ...featuredPrivacyUpdate(
+            privacy,
+            video.featured,
+            decision,
+            video.privacy,
+          ),
+        })
+        .where("id", "=", video.id)
+        .executeTakeFirst();
 
-  return true;
+      await reconcileFeaturedSelection(trx);
+      return true;
+    });
 }
 
 function getUploadStatusLabel(
@@ -322,6 +369,7 @@ function getPersistedThumbnailUrl(thumbnail: string): string | null {
 
 export async function getStudioVideoDetails(
   publicId: string,
+  requestedCommentsPage = 1,
 ): Promise<StudioVideoDetails | null> {
   const video = await getDb()
     .selectFrom("videos")
@@ -338,6 +386,7 @@ export async function getStudioVideoDetails(
       "videos.publication_date",
       "videos.views",
       "videos.privacy",
+      "videos.featured",
       "videos.approved",
       "videos.active",
     ])
@@ -366,7 +415,7 @@ export async function getStudioVideoDetails(
 
   if (!video) return null;
 
-  const selectedSubcategory = await getDb()
+  const categories = await getDb()
     .selectFrom("academy_video_subcategories")
     .innerJoin(
       "academy_subcategories",
@@ -387,27 +436,55 @@ export async function getStudioVideoDetails(
     .orderBy("academy_categories.sort_order", "asc")
     .orderBy("academy_subcategories.sort_order", "asc")
     .orderBy("academy_subcategories.name", "asc")
-    .executeTakeFirst();
+    .execute();
+  const selectedSubcategory = categories[0];
+  const watchCategory = (await listVideoCategorySummaries([video.id])).get(
+    video.id,
+  );
+  const commentsTotalPages = Math.max(
+    1,
+    Math.ceil(Number(video.comments ?? 0) / VIDEO_COMMENTS_PAGE_SIZE),
+  );
+  const commentsPage = Math.min(
+    commentsTotalPages,
+    Math.max(
+      1,
+      Number.isSafeInteger(requestedCommentsPage) ? requestedCommentsPage : 1,
+    ),
+  );
+  const commentsPromise = listVideoCommentsPage({
+    videoId: video.id,
+    includeHidden: true,
+    offset: (commentsPage - 1) * VIDEO_COMMENTS_PAGE_SIZE,
+  });
   const vimeoId = extractVimeoId(video.vimeo, video.video_location);
   const [vimeo, thumbnails, commentsList] = vimeoId
     ? await Promise.all([
         getVimeoVideoPresentation(vimeoId),
         listVimeoVideoThumbnails(vimeoId),
-        listVideoComments(video.id),
+        commentsPromise,
       ])
-    : [null, [], await listVideoComments(video.id)];
+    : [null, [], await commentsPromise];
   const date = Math.max(video.publication_date, video.time);
   const description = decodeLegacyText(video.description?.trim() ?? "");
   const thumbnailUrl =
-    vimeo?.thumbnailUrl ?? getPersistedThumbnailUrl(video.thumbnail);
+    thumbnails.find((thumbnail) => thumbnail.active)?.thumbnailUrl ??
+    vimeo?.thumbnailUrl ??
+    getPersistedThumbnailUrl(video.thumbnail);
 
   return {
+    thumbnailCacheStale: Boolean(
+      thumbnails.find((thumbnail) => thumbnail.active)?.thumbnailUrl &&
+        thumbnails.find((thumbnail) => thumbnail.active)?.thumbnailUrl !==
+          vimeo?.thumbnailUrl,
+    ),
     id: video.id,
     publicId: video.video_id,
     title: decodeLegacyText(video.title.trim()) || "Sem título",
     description,
     duration: video.duration.trim(),
     privacy: normalizeEditablePrivacy(video.privacy),
+    featured: video.featured,
     visibilityLabel: getStudioVisibilityLabel(video.privacy),
     dateLabel: formatStudioContentDate(date),
     statusLabel: getStudioStatusLabel(video.privacy),
@@ -418,10 +495,24 @@ export async function getStudioVideoDetails(
     thumbnailUrl,
     thumbnails,
     selectedSubcategoryId: selectedSubcategory?.subcategory_id ?? null,
+    watchHref:
+      vimeoId && watchCategory?.slug
+        ? absoluteSiteUrl(
+            videoWatchHref({ slug: watchCategory.slug }, { vimeoId }),
+          )
+        : null,
     categoryLabel: selectedSubcategory
       ? `${decodeLegacyText(selectedSubcategory.categoryName.trim())} / ${decodeLegacyText(selectedSubcategory.subcategoryName.trim())}`
       : null,
-    commentsList,
+    commentsList: commentsList.comments,
+    commentsPage,
+    commentsTotalPages,
+    commentsPageSize: VIDEO_COMMENTS_PAGE_SIZE,
+    categories: categories.map((category) => ({
+      id: category.subcategory_id,
+      categoryName: decodeLegacyText(category.categoryName.trim()),
+      subcategoryName: decodeLegacyText(category.subcategoryName.trim()),
+    })),
     warnings: getStudioVideoWarnings({
       hasCategory: Boolean(selectedSubcategory),
       description,
@@ -429,17 +520,30 @@ export async function getStudioVideoDetails(
   };
 }
 
+export async function getStudioVideoDownload(publicId: string) {
+  const video = await getDb()
+    .selectFrom("videos")
+    .select(["title", "vimeo", "video_location"])
+    .where("video_id", "=", publicId)
+    .where("upload_status", "=", "ready")
+    .where("deleted_at", "is", null)
+    .where("converted", "!=", 2)
+    .where("is_movie", "=", 0)
+    .where("live_time", "=", 0)
+    .executeTakeFirst();
+  return video
+    ? {
+        title: decodeLegacyText(video.title),
+        vimeoId: extractVimeoId(video.vimeo, video.video_location),
+      }
+    : null;
+}
+
 export async function deleteStudioVideo(publicId: string): Promise<boolean> {
   const db = getDb();
   const video = await db
     .selectFrom("videos")
-    .select([
-      "id",
-      "vimeo",
-      "video_location",
-      "upload_status",
-      "deleted_at",
-    ])
+    .select(["id", "vimeo", "video_location", "upload_status", "deleted_at"])
     .where("video_id", "=", publicId)
     .where("converted", "!=", 2)
     .where("is_movie", "=", 0)
@@ -453,18 +557,22 @@ export async function deleteStudioVideo(publicId: string): Promise<boolean> {
   if (vimeoId) await deleteVimeoVideo(vimeoId);
 
   const now = new Date();
-  await db
-    .updateTable("videos")
-    .set({
-      active: 0,
-      upload_status: "deleted",
-      upload_status_updated_at: now,
-      deleted_at: now,
-    })
-    .where("id", "=", video.id)
-    .where("upload_status", "=", video.upload_status)
-    .where("deleted_at", "is", null)
-    .executeTakeFirst();
+  await db.transaction().execute(async (trx) => {
+    await lockFeaturedSelection(trx);
+    await trx
+      .updateTable("videos")
+      .set({
+        active: 0,
+        upload_status: "deleted",
+        upload_status_updated_at: now,
+        deleted_at: now,
+      })
+      .where("id", "=", video.id)
+      .where("upload_status", "=", video.upload_status)
+      .where("deleted_at", "is", null)
+      .executeTakeFirst();
+    await reconcileFeaturedSelection(trx);
+  });
 
   return true;
 }
@@ -475,7 +583,6 @@ export async function updateStudioVideoDetails(
 ): Promise<void> {
   const title = readOptionalText(formData, "title").slice(0, 100);
   const description = readOptionalText(formData, "description");
-  const privacy = Number(formData.get("privacy"));
   const shouldUpdateSubcategory = formData.has("subcategoryId");
   const subcategoryId = readOptionalNumber(formData, "subcategoryId");
 
@@ -504,15 +611,18 @@ export async function updateStudioVideoDetails(
       : null;
 
   await db.transaction().execute(async (trx) => {
+    await lockFeaturedSelection(trx);
+    await reconcileFeaturedSelection(trx);
     await trx
       .updateTable("videos")
       .set({
         title,
         description,
-        privacy: normalizeEditablePrivacy(privacy),
       })
       .where("id", "=", video.id)
       .executeTakeFirst();
+
+    await reconcileFeaturedSelection(trx);
 
     if (shouldUpdateSubcategory) {
       await trx
