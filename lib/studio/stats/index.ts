@@ -245,6 +245,32 @@ async function listPublishedVideos(): Promise<PublishedVideoRow[]> {
     .execute() as Promise<PublishedVideoRow[]>;
 }
 
+export async function getStudioVideoStats(videoId: number) {
+  const dates = listAnalyticsDates();
+  const rows = await getDb()
+    .selectFrom("views")
+    .select("time")
+    .where("video_id", "=", videoId)
+    .where(
+      "time",
+      ">=",
+      Math.floor(new Date(`${dates[0]}T00:00:00-03:00`).getTime() / 1000),
+    )
+    .execute();
+  const totals = new Map(dates.map((date) => [date, 0]));
+  for (const row of rows) {
+    const date = analyticsDate(new Date(row.time * 1000));
+    if (totals.has(date)) totals.set(date, (totals.get(date) ?? 0) + 1);
+  }
+  const report = await getWatchTimeReport({ videoId });
+  const watchHistory = await getWatchTimeDailyHistory({ videoId }, dates);
+  return {
+    watchHours: report.watchHours,
+    watchHistory,
+    viewHistory: dates.map((date) => ({ date, views: totals.get(date) ?? 0 })),
+  };
+}
+
 export async function getStudioStats(): Promise<StudioStats> {
   const [videos, viewHistory, publishedVideos, watchReport, watchHistory] =
     await Promise.all([

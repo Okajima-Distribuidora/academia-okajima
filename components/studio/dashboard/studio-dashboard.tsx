@@ -38,6 +38,11 @@ import {
 } from "@/components/ui/empty";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  type AnalyticsPeriod,
+  formatWatchHours,
+} from "@/lib/studio/stats/analytics-contracts";
+import { StudioAnalyticsPanel } from "./studio-analytics-panel";
 
 type StudioStats = {
   latestVideo: {
@@ -90,7 +95,11 @@ export function StudioDashboard({ stats }: { stats: StudioStats }) {
         </TabsList>
 
         <TabsContent value="overview" className="pt-4">
-          <OverviewMetricChart stats={stats} />
+          <StudioAnalyticsPanel>
+            {(summary, period) => (
+              <OverviewMetricChart stats={{ summary }} period={period} />
+            )}
+          </StudioAnalyticsPanel>
 
           <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
             <Card>
@@ -166,26 +175,60 @@ const chartDateFormatter = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
 });
 
-function OverviewMetricChart({ stats }: { stats: StudioStats }) {
+function formatChartDate(value: string) {
+  return value.includes("T")
+    ? new Intl.DateTimeFormat("pt-BR", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "America/Sao_Paulo",
+      }).format(new Date(value))
+    : chartDateFormatter.format(new Date(`${value}T12:00:00Z`));
+}
+
+export type OverviewSummary = Pick<
+  StudioStats["summary"],
+  "views" | "watchHours" | "viewHistory" | "watchHistory"
+> &
+  Partial<
+    Pick<StudioStats["summary"], "totalVideos" | "publishedVideoHistory">
+  >;
+
+export function OverviewMetricChart({
+  stats,
+  videoOnly = false,
+  period,
+}: {
+  stats: { summary: OverviewSummary };
+  videoOnly?: boolean;
+  period?: AnalyticsPeriod;
+}) {
   const [metric, setMetric] = useState<OverviewMetric>("views");
   const metrics = {
     views: {
       label: "Visualizações",
       value: formatStudioNumber(stats.summary.views),
-      description: "Total de todos os vídeos publicados",
+      description: period
+        ? "Visualizações no período selecionado"
+        : videoOnly
+          ? "Visualizações deste vídeo nos últimos 28 dias"
+          : "Total de todos os vídeos publicados",
       chartValue: stats.summary.views,
     },
     watchHours: {
       label: "Tempo de exibição",
-      value: `${formatStudioDecimal(stats.summary.watchHours)} h`,
-      description: "Tempo assistido desde o início da medição",
+      value: formatWatchHours(stats.summary.watchHours),
+      description: period
+        ? "Tempo assistido no período selecionado"
+        : "Tempo assistido desde o início da medição",
       chartValue: stats.summary.watchHours,
     },
     videos: {
       label: "Vídeos publicados",
-      value: formatStudioNumber(stats.summary.totalVideos),
-      description: "Publicações em períodos de cinco dias",
-      chartValue: stats.summary.totalVideos,
+      value: formatStudioNumber(stats.summary.totalVideos ?? 0),
+      description: period
+        ? "Vídeos publicados no período selecionado"
+        : "Publicações em períodos de cinco dias",
+      chartValue: stats.summary.totalVideos ?? 0,
     },
   } satisfies Record<
     OverviewMetric,
@@ -194,15 +237,13 @@ function OverviewMetricChart({ stats }: { stats: StudioStats }) {
   const activeMetric = metrics[metric];
   const chartData: OverviewChartPoint[] =
     metric === "videos"
-      ? stats.summary.publishedVideoHistory.map((entry) => ({
+      ? (stats.summary.publishedVideoHistory ?? []).map((entry) => ({
           date: entry.date,
-          tooltipDay: entry.rangeLabel,
+          tooltipDay: period ? formatChartDate(entry.date) : entry.rangeLabel,
           metric: entry.videos,
         }))
       : stats.summary.viewHistory.map((entry) => {
-          const formattedDay = chartDateFormatter.format(
-            new Date(`${entry.date}T12:00:00Z`),
-          );
+          const formattedDay = formatChartDate(entry.date);
 
           return {
             date: entry.date,
@@ -218,6 +259,8 @@ function OverviewMetricChart({ stats }: { stats: StudioStats }) {
   const axisTickDates = chartData
     .filter(
       (_, index, history) =>
+        period === "7d" ||
+        period === "24h" ||
         index === 0 ||
         index === history.length - 1 ||
         index % (metric === "videos" ? 4 : 5) === 0,
@@ -225,7 +268,7 @@ function OverviewMetricChart({ stats }: { stats: StudioStats }) {
     .map((entry) => entry.date);
 
   return (
-    <Card>
+    <Card className="pt-0">
       <ToggleGroup
         value={[metric]}
         onValueChange={(values) => {
@@ -234,24 +277,32 @@ function OverviewMetricChart({ stats }: { stats: StudioStats }) {
         }}
         spacing={0}
         aria-label="Métrica exibida no gráfico"
-        className="grid w-full grid-cols-3 border-b border-border"
+        className={
+          videoOnly
+            ? "grid w-full grid-cols-2 border-b border-border"
+            : "grid w-full grid-cols-3 border-b border-border"
+        }
       >
         {(
           Object.entries(metrics) as Array<
             [OverviewMetric, (typeof metrics)[OverviewMetric]]
           >
-        ).map(([key, item]) => (
-          <ToggleGroupItem
-            key={key}
-            value={key}
-            className="h-auto min-w-0 cursor-pointer flex-col items-center gap-1 rounded-none border-r border-border px-3 py-5 text-center last:border-r-0 aria-pressed:bg-secondary aria-pressed:text-foreground aria-pressed:hover:bg-secondary"
-          >
-            <span className="text-sm text-muted-foreground">{item.label}</span>
-            <span className="text-xl font-semibold tabular-nums">
-              {item.value}
-            </span>
-          </ToggleGroupItem>
-        ))}
+        )
+          .filter(([key]) => !videoOnly || key !== "videos")
+          .map(([key, item]) => (
+            <ToggleGroupItem
+              key={key}
+              value={key}
+              className="h-auto min-w-0 cursor-pointer flex-col items-center gap-1 rounded-none border-r border-border px-3 py-5 text-center last:border-r-0 aria-pressed:bg-secondary aria-pressed:text-foreground aria-pressed:hover:bg-secondary"
+            >
+              <span className="text-sm text-muted-foreground">
+                {item.label}
+              </span>
+              <span className="text-xl font-semibold tabular-nums">
+                {item.value}
+              </span>
+            </ToggleGroupItem>
+          ))}
       </ToggleGroup>
       <CardContent>
         <div className="flex flex-col gap-3">
@@ -272,11 +323,18 @@ function OverviewMetricChart({ stats }: { stats: StudioStats }) {
               <XAxis
                 dataKey="date"
                 ticks={axisTickDates}
+                interval={period === "7d" ? 0 : "preserveStartEnd"}
+                minTickGap={12}
+                padding={{ left: 12, right: 12 }}
                 tickLine={false}
                 tickMargin={10}
                 axisLine={false}
-                tickFormatter={(value) =>
-                  chartDateFormatter.format(new Date(`${value}T12:00:00Z`))
+                tickFormatter={(value: string) =>
+                  period === "7d"
+                    ? value.slice(8, 10)
+                    : period === "24h"
+                      ? `${formatChartDate(value).slice(0, 2)}h`
+                      : formatChartDate(value)
                 }
               />
               <YAxis
@@ -498,16 +556,8 @@ function formatStudioNumber(value: number): string {
   return new Intl.NumberFormat("pt-BR").format(safeValue);
 }
 
-function formatStudioDecimal(value: number): string {
-  const safeValue = Number.isFinite(value) && value > 0 ? value : 0;
-  return new Intl.NumberFormat("pt-BR", {
-    maximumFractionDigits: 1,
-    minimumFractionDigits: 1,
-  }).format(safeValue);
-}
-
 function formatOverviewMetricValue(metric: OverviewMetric, value: number) {
   return metric === "watchHours"
-    ? `${formatStudioDecimal(value)} h`
+    ? formatWatchHours(value)
     : formatStudioNumber(value);
 }
