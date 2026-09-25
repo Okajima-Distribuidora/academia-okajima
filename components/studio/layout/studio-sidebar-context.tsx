@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   createContext,
   type Dispatch,
@@ -8,6 +9,7 @@ import {
   useContext,
   useMemo,
   useState,
+  useTransition,
 } from "react";
 
 export interface StudioVideoSidebarDetails {
@@ -17,11 +19,17 @@ export interface StudioVideoSidebarDetails {
   thumbnailUrl: string | null;
 }
 
-export type StudioVideoEditorSection = "details" | "comments";
+export type StudioVideoEditorSection =
+  | "details"
+  | "comments"
+  | "analytics"
+  | "categories";
 
 interface StudioSidebarContextValue {
+  isEditorPending: boolean;
+  pendingEditorSection: StudioVideoEditorSection;
+  navigateEditor: (href: string) => void;
   activeEditorSection: StudioVideoEditorSection;
-  setActiveEditorSection: Dispatch<SetStateAction<StudioVideoEditorSection>>;
   videoDetails: StudioVideoSidebarDetails | null;
   setVideoDetails: Dispatch<SetStateAction<StudioVideoSidebarDetails | null>>;
 }
@@ -35,18 +43,52 @@ export function StudioSidebarStateProvider({
 }: {
   children: ReactNode;
 }) {
-  const [activeEditorSection, setActiveEditorSection] =
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const section = searchParams.get("aba");
+  const activeEditorSection: StudioVideoEditorSection =
+    section === "comentarios"
+      ? "comments"
+      : section === "analises"
+        ? "analytics"
+        : section === "categorias"
+          ? "categories"
+          : "details";
+  const [isEditorPending, startTransition] = useTransition();
+  const [pendingEditorSection, setPendingEditorSection] =
     useState<StudioVideoEditorSection>("details");
   const [videoDetails, setVideoDetails] =
     useState<StudioVideoSidebarDetails | null>(null);
   const value = useMemo(
     () => ({
+      isEditorPending,
+      pendingEditorSection,
+      navigateEditor: (href: string) => {
+        const section = new URL(href, "http://localhost").searchParams.get(
+          "aba",
+        );
+        setPendingEditorSection(
+          section === "comentarios"
+            ? "comments"
+            : section === "analises"
+              ? "analytics"
+              : section === "categorias"
+                ? "categories"
+                : "details",
+        );
+        startTransition(() => router.push(href, { scroll: false }));
+      },
       activeEditorSection,
-      setActiveEditorSection,
       videoDetails,
       setVideoDetails,
     }),
-    [activeEditorSection, videoDetails],
+    [
+      activeEditorSection,
+      videoDetails,
+      isEditorPending,
+      pendingEditorSection,
+      router,
+    ],
   );
 
   return (

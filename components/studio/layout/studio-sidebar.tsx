@@ -35,18 +35,41 @@ import {
 } from "@/components/ui/sidebar";
 
 const editorNavigation = [
-  { id: "details", label: "Detalhes", icon: IconPencil },
-  { id: null, label: "Analytics", icon: IconChartBar },
-  { id: "comments", label: "Comentários", icon: IconSubtask },
-  { id: null, label: "Categorias", icon: IconFolder },
+  { id: "details", section: "detalhes", label: "Detalhes", icon: IconPencil },
+  {
+    id: "analytics",
+    section: "analises",
+    label: "Análises",
+    icon: IconChartBar,
+  },
+  {
+    id: "comments",
+    section: "comentarios",
+    label: "Comentários",
+    icon: IconSubtask,
+  },
+  {
+    id: "categories",
+    section: "categorias",
+    label: "Categorias",
+    icon: IconFolder,
+  },
 ] as const;
 
 export function StudioSidebar({ name, rca }: { name: string; rca: string }) {
   const pathname = usePathname();
   const isVideoEditor = /^\/studio\/conteudo\/[^/]+$/.test(pathname);
   const showStudioNavigation = !isVideoEditor;
-  const { activeEditorSection, setActiveEditorSection, videoDetails } =
-    useStudioSidebarState();
+  const {
+    activeEditorSection: loadedEditorSection,
+    isEditorPending,
+    pendingEditorSection,
+    navigateEditor,
+    videoDetails,
+  } = useStudioSidebarState();
+  const activeEditorSection = isEditorPending
+    ? pendingEditorSection
+    : loadedEditorSection;
   const { isMobile, setOpenMobile } = useSidebar();
   const closeMobile = () => {
     if (isMobile) setOpenMobile(false);
@@ -204,13 +227,27 @@ export function StudioSidebar({ name, rca }: { name: string; rca: string }) {
                     return (
                       <SidebarMenuItem key={item.label}>
                         <SidebarMenuButton
+                          render={
+                            <Link
+                              href={`${pathname}?aba=${item.section}`}
+                              onNavigate={(event) => {
+                                event.preventDefault();
+                                if (item.id !== activeEditorSection)
+                                  navigateEditor(
+                                    `${pathname}?aba=${item.section}`,
+                                  );
+                              }}
+                            />
+                          }
                           isActive={item.id === activeEditorSection}
+                          aria-current={
+                            item.id === activeEditorSection ? "page" : undefined
+                          }
                           aria-label={item.label}
                           onClick={() => {
-                            if (item.id) setActiveEditorSection(item.id);
                             closeMobile();
                           }}
-                          className="h-12 rounded-xl px-4 text-sm font-medium"
+                          className="home-nav-item text-sm font-medium"
                         >
                           <Icon aria-hidden="true" stroke={1.7} />
                           <span>{item.label}</span>

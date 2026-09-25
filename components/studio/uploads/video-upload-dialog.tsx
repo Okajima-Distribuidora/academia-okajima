@@ -696,7 +696,7 @@ export function VideoUploadDialogProvider({
       {children}
       <Dialog
         open={open}
-        disablePointerDismissal
+        disablePointerDismissal={Boolean(dialogUpload) || isAcceptingFile}
         onOpenChange={(nextOpen) => {
           if (nextOpen) setOpen(true);
           else requestDialogClose();
@@ -935,14 +935,20 @@ function UploadSteps({
   );
 }
 
-function UploadCategoryStep({
+export function UploadCategoryStep({
   categories,
   selectedIds,
   onSelectionChange,
+  disabled = false,
+  hideHeading = false,
+  layout = "modal",
 }: {
   categories: StudioCategory[];
   selectedIds: number[];
   onSelectionChange: (ids: number[]) => void;
+  disabled?: boolean;
+  hideHeading?: boolean;
+  layout?: "modal" | "page";
 }) {
   const activeCategories = categories
     .filter((category) => category.isActive)
@@ -963,19 +969,35 @@ function UploadCategoryStep({
   }
 
   return (
-    <div className="min-h-0 overflow-y-auto px-5 py-6 sm:px-8">
-      <div className="mx-auto flex max-w-4xl flex-col gap-6">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-2xl font-semibold">Categoria</h2>
-          <p className="text-sm text-muted-foreground">
-            Selecione as subcategorias em que este vídeo será exibido.
-          </p>
-        </div>
+    <div
+      data-lenis-prevent={layout === "modal" ? true : undefined}
+      className={
+        layout === "modal"
+          ? "min-h-0 overflow-y-auto overscroll-contain px-5 py-6 sm:px-8"
+          : "px-5 py-6 sm:px-8 lg:px-10"
+      }
+    >
+      <div
+        className={
+          layout === "modal"
+            ? "mx-auto flex max-w-4xl flex-col gap-6"
+            : "flex w-full flex-col gap-6"
+        }
+      >
+        {!hideHeading && (
+          <div className="flex flex-col gap-1">
+            <h2 className="text-2xl font-semibold">Categoria</h2>
+            <p className="text-sm text-muted-foreground">
+              Selecione as subcategorias em que este vídeo será exibido.
+            </p>
+          </div>
+        )}
 
         {activeCategories.length > 0 ? (
           <div className="flex flex-col gap-4">
             {activeCategories.map((category) => (
               <fieldset
+                disabled={disabled}
                 key={category.id}
                 className="flex flex-col gap-3 rounded-md border bg-card p-4 text-card-foreground shadow-xs sm:p-5"
               >
@@ -1050,7 +1072,10 @@ function UploadDetails({
   onRetry: () => void;
 }) {
   return (
-    <div className="min-h-0 overflow-y-auto px-5 py-6 sm:px-8">
+    <div
+      data-lenis-prevent
+      className="min-h-0 overflow-y-auto overscroll-contain px-5 py-6 sm:px-8"
+    >
       <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <section
           className="flex min-w-0 flex-col gap-5"
