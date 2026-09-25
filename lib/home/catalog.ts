@@ -2,9 +2,12 @@ import "server-only";
 
 import { sql } from "kysely";
 import { getDb } from "@/lib/db";
-import { getVideoReactionSummary } from "@/lib/home/video-reactions";
 import { videoWatchHref } from "@/lib/home/navigation";
+import { getVideoReactionSummary } from "@/lib/home/video-reactions";
+import { hasActiveFeaturedCategory } from "@/lib/studio/featured/category-eligibility";
+import { synchronizeFeaturedSelection } from "@/lib/studio/featured/replacements";
 import { getVimeoVideoPresentation } from "@/lib/vimeo/videos";
+import { watchableVideoPrivacies } from "./video-access";
 
 export interface HomeCategory {
   id: string;
@@ -344,17 +347,20 @@ export async function listHomeCategories(): Promise<HomeCategory[]> {
   });
 }
 
-function publicVideosQuery() {
+function readyVideosQuery() {
   return getDb()
     .selectFrom("videos")
     .where("converted", "!=", 2)
-    .where("privacy", "=", 0)
     .where("is_movie", "=", 0)
     .where("live_time", "=", 0)
     .where("approved", "=", 1)
     .where("upload_status", "=", "ready")
     .where("deleted_at", "is", null)
     .where("is_short", "=", 0);
+}
+
+function publicVideosQuery() {
+  return readyVideosQuery().where("privacy", "=", 0);
 }
 
 function clampInteger(
@@ -413,10 +419,11 @@ async function hasSavedFeaturedSelection(): Promise<boolean> {
   return Boolean(row);
 }
 
-async function listFeaturedVideoRows(settings: HomeFeaturedSettings) {
+export async function listFeaturedVideoRows(settings: HomeFeaturedSettings) {
   const selectionSaved = await hasSavedFeaturedSelection();
   const selectedRows = selectionSaved
     ? await publicVideosQuery()
+        .where(hasActiveFeaturedCategory)
         .select([
           "id",
           "video_id",
@@ -437,15 +444,17 @@ async function listFeaturedVideoRows(settings: HomeFeaturedSettings) {
   if (selectedRows.length >= settings.count) return selectedRows;
 
   const selectedIds = selectedRows.map((video) => video.id);
-  let fallbackQuery = publicVideosQuery().select([
-    "id",
-    "video_id",
-    "title",
-    "description",
-    "duration",
-    "vimeo",
-    "video_location",
-  ]);
+  let fallbackQuery = publicVideosQuery()
+    .where(hasActiveFeaturedCategory)
+    .select([
+      "id",
+      "video_id",
+      "title",
+      "description",
+      "duration",
+      "vimeo",
+      "video_location",
+    ]);
 
   if (selectedIds.length > 0) {
     fallbackQuery = fallbackQuery.where("id", "not in", selectedIds);
@@ -559,7 +568,7 @@ async function listSubcategoryVideos(subcategory: HomeSubcategory) {
     .execute();
 }
 
-async function listVideoCategorySummaries(
+export async function listVideoCategorySummaries(
   videoIds: number[],
 ): Promise<Map<number, VideoCategorySummary>> {
   const ids = Array.from(new Set(videoIds));
@@ -885,11 +894,13 @@ export async function listVideoCommentsPage({
   cursor,
   viewerId,
   includeHidden = false,
+  offset = 0,
 }: {
   videoId: number;
   cursor?: VideoCommentCursor | null;
   viewerId?: number | null;
   includeHidden?: boolean;
+  offset?: number;
 }): Promise<VideoCommentsPage> {
   const pinnedValue = sql<number>`case when ${sql.ref("academy_video_comment_pins.video_id")} is null then 0 else 1 end`;
   const hiddenValue = sql<number>`coalesce(${sql.ref("academy_video_comment_moderation.is_hidden")}, 0)`;
@@ -936,6 +947,8 @@ export async function listVideoCommentsPage({
       ]),
     );
   }
+
+  if (!cursor && offset > 0) query = query.offset(offset);
 
   const rows = await query
     .orderBy(pinnedValue, "desc")
@@ -1210,7 +1223,11 @@ export async function getVideoWatchPage(
     .select("academy_video_subcategories.video_id")
     .where("academy_subcategories.category_id", "=", categoryRow.id)
     .where("academy_subcategories.is_active", "=", 1);
-  const videoRow = await publicVideosQuery()
+  const { getCurrentUser } = await import("@/lib/auth/session");
+  const viewer = await getCurrentUser();
+  if (!viewer) return null;
+  const videoRow = await readyVideosQuery()
+    .where("privacy", "in", watchableVideoPrivacies(viewer.isStudioAdmin))
     .select([
       "id",
       "video_id",
@@ -1289,6 +1306,7 @@ export async function getVideoWatchPage(
 }
 
 export async function getHomeCatalog(): Promise<HomeCatalog> {
+  await synchronizeFeaturedSelection();
   const [categories, featuredSettings] = await Promise.all([
     listHomeCategories(),
     getHomeFeaturedSettings(),

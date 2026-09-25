@@ -81,7 +81,6 @@ import lightLogo from "@/public/logo-light.png";
 const MAX_FEATURED_VIDEOS = 5;
 const MAX_FEATURED_INTERVAL_SECONDS = 15;
 const MIN_FEATURED_INTERVAL_SECONDS = 3;
-const DEFAULT_PREVIEW_VIDEOS = 3;
 const FEATURED_VIDEOS_PAGE_SIZE = 20;
 
 type VideoSortOption = "newest" | "oldest" | "title-asc" | "title-desc";
@@ -115,21 +114,16 @@ function parseIntegerInput(value: string): number | null {
 export function FeaturedManager({
   settings,
   videos,
+  initialSelectedIds,
   updateSettingsAction,
   updateVideosAction,
 }: {
   settings: StudioFeaturedSettings;
   videos: StudioFeaturedVideo[];
+  initialSelectedIds: number[];
   updateSettingsAction: (formData: FormData) => Promise<void>;
   updateVideosAction: (formData: FormData) => Promise<void>;
 }) {
-  const initialSelectedIds = useMemo(() => {
-    return videos
-      .filter((video) => video.featuredOrder > 0)
-      .sort((a, b) => a.featuredOrder - b.featuredOrder || b.id - a.id)
-      .map((video) => video.id)
-      .slice(0, MAX_FEATURED_VIDEOS);
-  }, [videos]);
   const [selectedIds, setSelectedIds] = useState(initialSelectedIds);
   const [draftCount, setDraftCount] = useState(String(settings.count));
   const [draftIntervalSeconds, setDraftIntervalSeconds] = useState(
@@ -252,9 +246,7 @@ export function FeaturedManager({
   const canSaveSettings =
     isCountValid && isIntervalValid && settingsChanged && !isSavingSettings;
   const selectableLimit = savedCount;
-  const defaultPreviewVideos = videos.slice(0, DEFAULT_PREVIEW_VIDEOS);
-  const previewVideos =
-    selectedVideos.length > 0 ? selectedVideos : defaultPreviewVideos;
+  const previewVideos = selectedVideos;
   const previewVideosKey = previewVideos.map((video) => video.id).join(",");
   const totalAvailablePages = Math.max(
     1,
@@ -428,6 +420,11 @@ export function FeaturedManager({
       </div>
 
       <form action={submitVideosAction} className="min-w-0">
+        <input
+          type="hidden"
+          name="expectedVideoIds"
+          value={initialSelectedIds.join(",")}
+        />
         <input type="hidden" name="videoIds" value={selectedIds.join(",")} />
         <Card className="min-w-0">
           <CardHeader>
@@ -881,6 +878,7 @@ function SelectedVideoRow({
           type="button"
           variant="ghost"
           size="icon-sm"
+          className={"text-red-500"}
           aria-label={`Remover ${video.title}`}
           onClick={onRemove}
         >
@@ -925,8 +923,15 @@ function VideoSummary({
         ) : null}
       </span>
       <span className="min-w-0">
-        <span className="block truncate text-sm font-medium">
-          {video.title}
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="min-w-0 truncate text-sm font-medium">
+            {compact && video.substituteForTitle
+              ? `${video.title} → ${video.substituteForTitle}`
+              : video.title}
+          </span>
+          {compact && video.substituteForTitle ? (
+            <Badge variant="secondary">Substituto temporário</Badge>
+          ) : null}
         </span>
         <span className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
           <span className="flex items-center gap-1">

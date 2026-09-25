@@ -910,6 +910,11 @@ model video_time {
 }
 
 model videos {
+  featured_substitute_id Int? @unique(map: "videos_featured_substitute_unique")
+  featured_reserved_position Int?
+  featured_reserved_at DateTime? @db.DateTime(3)
+  featured_substitute videos? @relation("FeaturedSubstitution", fields: [featured_substitute_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "videos_featured_substitute_fk")
+  featured_original videos? @relation("FeaturedSubstitution")
   id                       Int                           @id @default(autoincrement())
   video_id                 String                        @unique(map: "video_id_2") @default("") @db.VarChar(32)
   user_id                  Int                           @default(0)

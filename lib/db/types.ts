@@ -37,6 +37,9 @@ export interface VideosTable {
   converted: Generated<number>;
   category_id: Generated<number>;
   featured: Generated<number>;
+  featured_substitute_id: Generated<number | null>;
+  featured_reserved_position: Generated<number | null>;
+  featured_reserved_at: Generated<Date | null>;
   privacy: Generated<number>;
   approved: Generated<number>;
   is_movie: Generated<number>;

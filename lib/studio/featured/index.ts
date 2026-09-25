@@ -1,12 +1,17 @@
 import "server-only";
 
-import { sql } from "kysely";
-
+import { sql, type Transaction } from "kysely";
 import { getDb } from "@/lib/db";
+import type { Database } from "@/lib/db/types";
 import { decodeLegacyText, extractVimeoId } from "@/lib/home/catalog";
 import { formatStudioContentDate } from "@/lib/studio/content";
 import { formatStudioNumber } from "@/lib/studio/stats";
 import { getVimeoVideoPresentation } from "@/lib/vimeo/videos";
+import { hasActiveFeaturedCategory } from "./category-eligibility";
+import {
+  lockFeaturedSelection,
+  reconcileFeaturedSelection,
+} from "./replacements";
 
 export const HOME_FEATURED_COUNT_CONFIG = "home_featured_count";
 export const HOME_FEATURED_INTERVAL_CONFIG = "home_featured_interval_seconds";
@@ -34,6 +39,7 @@ export interface StudioFeaturedVideo {
   viewsLabel: string;
   featuredOrder: number;
   thumbnailUrl: string | null;
+  substituteForTitle?: string;
 }
 
 function clampInteger(
@@ -106,7 +112,8 @@ export function publicFeaturedVideosQuery() {
     .where("videos.approved", "=", 1)
     .where("videos.upload_status", "=", "ready")
     .where("videos.deleted_at", "is", null)
-    .where("videos.is_short", "=", 0);
+    .where("videos.is_short", "=", 0)
+    .where(hasActiveFeaturedCategory);
 }
 
 export async function listStudioFeaturedVideos(): Promise<
@@ -143,6 +150,18 @@ export async function listStudioFeaturedVideos(): Promise<
     .orderBy("videos.id", "desc")
     .execute();
 
+  const originals = await getDb()
+    .selectFrom("videos")
+    .select(["title", "featured_substitute_id"])
+    .where("featured_substitute_id", "is not", null)
+    .execute();
+  const originalTitles = new Map(
+    originals.map((video) => [
+      video.featured_substitute_id,
+      decodeLegacyText(video.title),
+    ]),
+  );
+
   return Promise.all(
     rows.map(async (video) => {
       const vimeoId = extractVimeoId(video.vimeo, video.video_location);
@@ -161,13 +180,17 @@ export async function listStudioFeaturedVideos(): Promise<
         viewsLabel: formatStudioNumber(video.views),
         featuredOrder: selectionSaved ? Math.max(0, video.featured) : 0,
         thumbnailUrl: vimeo?.thumbnailUrl ?? null,
+        substituteForTitle: originalTitles.get(video.id),
       };
     }),
   );
 }
 
-async function setConfigValue(name: string, value: string): Promise<void> {
-  const db = getDb();
+async function setConfigValue(
+  name: string,
+  value: string,
+  db: Transaction<Database>,
+): Promise<void> {
   const rows = await db
     .selectFrom("config")
     .select("id")
@@ -218,10 +241,18 @@ export async function updateStudioFeaturedSettings(
     DEFAULT_HOME_FEATURED_INTERVAL_SECONDS,
   );
 
-  await Promise.all([
-    setConfigValue(HOME_FEATURED_COUNT_CONFIG, String(count)),
-    setConfigValue(HOME_FEATURED_INTERVAL_CONFIG, String(intervalSeconds)),
-  ]);
+  await getDb()
+    .transaction()
+    .execute(async (trx) => {
+      await lockFeaturedSelection(trx);
+      await setConfigValue(HOME_FEATURED_COUNT_CONFIG, String(count), trx);
+      await setConfigValue(
+        HOME_FEATURED_INTERVAL_CONFIG,
+        String(intervalSeconds),
+        trx,
+      );
+      await reconcileFeaturedSelection(trx);
+    });
 }
 
 function readSelectedVideoIds(formData: FormData): number[] {
@@ -247,42 +278,23 @@ export async function updateStudioFeaturedVideos(
 ): Promise<void> {
   const selectedIds = readSelectedVideoIds(formData);
   const db = getDb();
-  const publicRows =
-    selectedIds.length > 0
-      ? await publicFeaturedVideosQuery()
-          .select("videos.id")
-          .where("videos.id", "in", selectedIds)
-          .execute()
-      : [];
-  const publicIds = new Set(publicRows.map((row) => row.id));
-  const safeIds = selectedIds.filter((id) => publicIds.has(id));
-
   await db.transaction().execute(async (trx) => {
-    await trx
-      .updateTable("videos")
-      .set({ featured: 0 })
-      .where("converted", "!=", 2)
-      .where("is_movie", "=", 0)
-      .where("live_time", "=", 0)
-      .where("is_short", "=", 0)
-      .where("featured", ">", 0)
-      .execute();
-
-    for (const [index, id] of safeIds.entries()) {
+    await lockFeaturedSelection(trx);
+    const expectedIds = formData.get("expectedVideoIds");
+    await reconcileFeaturedSelection(
+      trx,
+      selectedIds,
+      typeof expectedIds === "string" ? expectedIds : undefined,
+    );
+    const config = await trx
+      .selectFrom("config")
+      .select("id")
+      .where("name", "=", HOME_FEATURED_SELECTION_CONFIG)
+      .executeTakeFirst();
+    if (!config)
       await trx
-        .updateTable("videos")
-        .set({ featured: index + 1 })
-        .where("id", "=", id)
-        .where("privacy", "=", 0)
-        .where("approved", "=", 1)
-        .where("upload_status", "=", "ready")
-        .where("deleted_at", "is", null)
-        .where("converted", "!=", 2)
-        .where("is_movie", "=", 0)
-        .where("live_time", "=", 0)
-        .where("is_short", "=", 0)
-        .executeTakeFirst();
-    }
+        .insertInto("config")
+        .values({ name: HOME_FEATURED_SELECTION_CONFIG, value: "1" })
+        .execute();
   });
-  await setConfigValue(HOME_FEATURED_SELECTION_CONFIG, "1");
 }
