@@ -33,7 +33,7 @@ rankings ou alteração do banco.
 - Links utilizam `/?secao=em-alta`, `/?secao=mais-vistos`, `/?secao=shorts` e `/?secao=ajuda`. Recentes é `/`. Destinos inválidos voltam para recentes.
 - Categorias são lidas de `langs` com `type = 'category'`; “Outro” representa o `category_id = 0`. “Tudo” é uma opção local, não uma categoria persistida.
 - O filtro usa `/?categoria=<id>`. IDs ausentes ou desconhecidos voltam para “Tudo”; a consulta SQL recebe somente IDs presentes na lista carregada.
-- O destaque segue os critérios úteis do legado: `featured` tem prioridade, seguido do conteúdo mais recente; exige vídeo aprovado, público, não convertido com erro, não live, não filme e não short. Ao filtrar uma categoria sem destaque próprio, o vídeo mais recente dela ocupa o hero.
+- O destaque prioriza a seleção salva no Studio e completa as vagas com vídeos públicos elegíveis mais recentes. Veja [Destaques da home](destaques.md) para critérios, privacidade e preenchimento automático.
 - O ID Vimeo pode vir de `videos.vimeo` ou do `video_location` URL-encoded legado. O token `VIMEO_ACCESS_TOKEN` nunca é enviado ao cliente.
 - A capa do Vimeo é armazenada em cache por uma hora. A URL é normalizada sem query string e `next/image` permite exclusivamente `https://i.vimeocdn.com/video/**`.
 - Ao selecionar “Assistir”, o player oficial é aberto dentro do hero. Vídeos ainda restritos ao antigo `upload/` exibem a reprodução como indisponível para esta etapa.

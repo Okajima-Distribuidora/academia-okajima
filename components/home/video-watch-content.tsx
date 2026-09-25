@@ -1,6 +1,6 @@
 "use client";
 
-import { IconVideo } from "@tabler/icons-react";
+import { IconChartBar, IconPencil, IconVideo } from "@tabler/icons-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
@@ -10,7 +10,7 @@ import { VideoComments } from "@/components/home/video-comments";
 import { VideoProgressPlayer } from "@/components/home/video-progress-player";
 import { VideoReactions } from "@/components/home/video-reactions";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Empty,
   EmptyDescription,
@@ -255,23 +255,49 @@ export function VideoWatchContent({
                         {categoryInitials}
                       </AvatarFallback>
                     </Avatar>
-                    <div className="flex min-w-0 flex-col gap-2">
-                      <p className="truncate text-base font-semibold uppercase">
+                    <div className="flex min-w-0 flex-col">
+                      <p className="truncate text-lg leading-5 font-semibold uppercase">
                         {page.category.label}
                       </p>
                       {page.subcategories.length > 0 ? (
-                        <div className="flex min-w-0 flex-wrap items-center gap-2">
-                          {page.subcategories.map((subcategory) => (
-                            <Badge key={subcategory.id} variant="secondary">
-                              {subcategory.label}
-                            </Badge>
-                          ))}
-                        </div>
+                        <p className="text-sm leading-5 wrap-break-word text-muted-foreground">
+                          {page.subcategories
+                            .map((subcategory) => subcategory.label)
+                            .join(" - ")}
+                        </p>
                       ) : null}
                     </div>
                   </div>
 
                   <div className="watch-actions">
+                    {isStudioAdmin ? (
+                      <>
+                        <Button
+                          variant="outline"
+                          nativeButton={false}
+                          render={
+                            <Link
+                              href={`/studio/conteudo/${page.video.publicId}?aba=analises`}
+                            />
+                          }
+                        >
+                          <IconChartBar data-icon="inline-start" />
+                          Análises
+                        </Button>
+                        <Button
+                          variant="outline"
+                          nativeButton={false}
+                          render={
+                            <Link
+                              href={`/studio/conteudo/${page.video.publicId}`}
+                            />
+                          }
+                        >
+                          <IconPencil data-icon="inline-start" />
+                          Editar vídeo
+                        </Button>
+                      </>
+                    ) : null}
                     <VideoReactions
                       videoId={page.video.id}
                       initialLikesCount={page.likesCount}

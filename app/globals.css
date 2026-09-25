@@ -985,6 +985,7 @@ html.lenis body {
 }
 .watch-video-toolbar {
   display: flex;
+  flex-wrap: wrap;
   min-width: 0;
   align-items: center;
   justify-content: space-between;
@@ -993,7 +994,7 @@ html.lenis body {
 .watch-category-summary {
   display: flex;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 12rem;
   align-items: center;
   gap: 0.75rem;
 }
@@ -1563,6 +1564,10 @@ html.lenis body {
   .watch-video-toolbar {
     align-items: flex-start;
     flex-direction: column;
+  }
+  .watch-category-summary {
+    flex-basis: auto;
+    max-width: 100%;
   }
   .watch-actions {
     width: 100%;
