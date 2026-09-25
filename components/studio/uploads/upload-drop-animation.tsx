@@ -11,9 +11,11 @@ const UPLOAD_END_FRAME = 95;
 export function UploadDropAnimation({
   phase,
   onAcceptedAnimationComplete,
+  label: customLabel,
 }: {
   phase: UploadDropAnimationPhase;
   onAcceptedAnimationComplete?: () => void;
+  label?: string;
 }) {
   const [player, setPlayer] = useState<DotLottie | null>(null);
   const { resolvedTheme } = useAcademiaTheme();
@@ -83,7 +85,11 @@ export function UploadDropAnimation({
         : "Enviar vídeo";
 
   return (
-    <span role="img" aria-label={label} className="block size-full">
+    <span
+      role="img"
+      aria-label={customLabel ?? label}
+      className="block size-full"
+    >
       <DotLottieReact
         src="/uploading.lottie?v=20260923"
         themeId={resolvedTheme === "dark" ? "dark" : undefined}

@@ -110,7 +110,7 @@ async function fetchVimeoVideoPresentation(
               Authorization: `Bearer ${token}`,
             },
             next: {
-              revalidate: 60 * 60,
+              revalidate: 5 * 60,
               tags: [`vimeo-video:${videoId}`],
             },
           },
@@ -176,32 +176,44 @@ function mapVimeoPicture(
 
 export async function listVimeoVideoThumbnails(
   videoId: string,
+  strict = false,
 ): Promise<VimeoVideoThumbnail[]> {
-  if (!/^\d{6,12}$/.test(videoId)) return [];
+  if (!/^\d{6,12}$/.test(videoId)) {
+    if (strict) throw new Error("Vídeo inválido.");
+    return [];
+  }
 
   const token = process.env.VIMEO_ACCESS_TOKEN;
-  if (!token) return [];
+  if (!token) {
+    if (strict) throw new Error("Miniaturas indisponíveis.");
+    return [];
+  }
 
   try {
-    const response = await fetch(
-      `https://api.vimeo.com/videos/${videoId}/pictures?fields=uri,active,type,sizes&per_page=10`,
-      {
-        headers: {
-          Accept: "application/vnd.vimeo.*+json;version=3.4",
-          Authorization: `Bearer ${token}`,
+    const thumbnails: VimeoVideoThumbnail[] = [];
+    for (let page = 1; ; page++) {
+      const response = await fetch(
+        `https://api.vimeo.com/videos/${videoId}/pictures?fields=uri,active,type,sizes&per_page=100&page=${page}`,
+        {
+          headers: {
+            Accept: "application/vnd.vimeo.*+json;version=3.4",
+            Authorization: `Bearer ${token}`,
+          },
+          cache: "no-store",
         },
-        cache: "no-store",
-      },
-    );
+      );
 
-    if (!response.ok) return [];
+      if (!response.ok) throw new Error("Miniaturas indisponíveis.");
 
-    const parsed = vimeoPicturesSchema.safeParse(await response.json());
-    if (!parsed.success) return [];
+      const parsed = vimeoPicturesSchema.safeParse(await response.json());
+      if (!parsed.success) throw new Error("Miniaturas indisponíveis.");
 
-    return parsed.data.data.map(mapVimeoPicture);
-  } catch {
+      thumbnails.push(...parsed.data.data.map(mapVimeoPicture));
+      if (parsed.data.data.length < 100) return thumbnails;
+    }
+  } catch (error) {
     console.error("[academia-vimeo] video_thumbnails_unavailable");
+    if (strict) throw error;
     return [];
   }
 }
