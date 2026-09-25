@@ -1,4 +1,5 @@
 import "server-only";
+import { safeReturnTo } from "./return-to";
 export const SESSION_MAX_AGE = 8 * 60 * 60;
 
 export function academiaCookies(secure: boolean) {
@@ -27,11 +28,10 @@ export function academiaCookies(secure: boolean) {
 export function safeAuthRedirect(url: string, baseUrl: string) {
   try {
     const target = new URL(url, baseUrl);
-    if (
-      target.origin === new URL(baseUrl).origin &&
-      ["/", "/login"].includes(target.pathname)
-    ) {
-      return `${baseUrl}${target.pathname}`;
+    if (target.origin === new URL(baseUrl).origin) {
+      const origin = new URL(baseUrl).origin;
+      if (target.pathname === "/login") return `${origin}/login`;
+      return `${origin}${safeReturnTo(target.pathname + target.search + target.hash)}`;
     }
   } catch {
     /* Untrusted redirect: use the fixed home page. */

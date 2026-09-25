@@ -15,7 +15,7 @@ function availableVideoQuery(videoId: number) {
     .select("id")
     .where("id", "=", videoId)
     .where("converted", "!=", 2)
-    .where("privacy", "=", 0)
+    .where("privacy", "in", [0, 1])
     .where("is_movie", "=", 0)
     .where("live_time", "=", 0)
     .where("approved", "=", 1)

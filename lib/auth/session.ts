@@ -1,9 +1,11 @@
 import "server-only";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { currentIdentity } from "./credentials";
+import { loginHref } from "./return-to";
 import { createUsersRepository } from "./users";
 
 export const getCurrentUser = cache(async () => {
@@ -21,7 +23,7 @@ export const getCurrentUser = cache(async () => {
 
 export async function requireUser() {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect(loginHref((await headers()).get("x-academia-return-to")));
   return user;
 }
 

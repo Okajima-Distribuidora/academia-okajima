@@ -2,6 +2,7 @@
 
 import { getSession } from "next-auth/react";
 import { useEffect } from "react";
+import { loginHref } from "@/lib/auth/return-to";
 
 // RSC auth() reads cannot write response cookies. This client request lets
 // NextAuth renew the cookie while the protected app is visible/in use.
@@ -16,9 +17,23 @@ export function SessionRefresh() {
       inFlight = true;
       try {
         const session = await getSession({ broadcast: false });
-        if (!disposed && !session?.user?.id) window.location.replace("/login");
+        if (!disposed && !session?.user?.id)
+          window.location.replace(
+            loginHref(
+              window.location.pathname +
+                window.location.search +
+                window.location.hash,
+            ),
+          );
       } catch {
-        if (!disposed) window.location.replace("/login");
+        if (!disposed)
+          window.location.replace(
+            loginHref(
+              window.location.pathname +
+                window.location.search +
+                window.location.hash,
+            ),
+          );
       } finally {
         inFlight = false;
       }

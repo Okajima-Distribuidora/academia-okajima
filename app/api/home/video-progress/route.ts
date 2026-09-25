@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     .select("id")
     .where("id", "=", parsed.data.videoId)
     .where("converted", "!=", 2)
-    .where("privacy", "=", 0)
+    .where("privacy", "in", user.isStudioAdmin ? [0, 1, 2] : [0, 1])
     .where("is_movie", "=", 0)
     .where("live_time", "=", 0)
     .where("approved", "=", 1)

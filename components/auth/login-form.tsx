@@ -21,13 +21,15 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
+import { safeReturnTo } from "@/lib/auth/return-to";
 import { credentialsSchema } from "@/lib/auth/validation";
 
 const INVALID = "RCA/e-mail ou senha inválidos, ou conta indisponível.";
 const UNAVAILABLE =
   "Não foi possível entrar agora. Tente novamente em instantes.";
 
-export function LoginForm() {
+export function LoginForm({ returnTo = "/" }: { returnTo?: string }) {
+  const destination = safeReturnTo(returnTo);
   const {
     identifier,
     remember,
@@ -76,12 +78,12 @@ export function LoginForm() {
         const result = await signIn("credentials", {
           ...parsed.data,
           redirect: false,
-          redirectTo: "/",
+          redirectTo: destination,
         });
         if (result?.ok && !result.error) {
-          // Fixed destination and full navigation discard any cached authenticated UI.
+          // Full navigation discards cached authenticated UI.
           navigating = true;
-          window.location.replace("/");
+          window.location.replace(destination);
           return;
         }
         setError(

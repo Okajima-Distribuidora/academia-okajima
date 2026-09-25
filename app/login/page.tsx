@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { LoginForm } from "@/components/auth/login-form";
+import { safeReturnTo } from "@/lib/auth/return-to";
 import { getCurrentUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Entrar" };
-export default async function LoginPage() {
-  if (await getCurrentUser()) redirect("/");
+export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  const returnTo = safeReturnTo((await searchParams).returnTo);
+  if (await getCurrentUser()) redirect(returnTo);
   return (
     <>
       <AppHeader />
@@ -29,7 +31,7 @@ export default async function LoginPage() {
               Use seu RCA ou e-mail para continuar.
             </p>
           </div>
-          <LoginForm />
+          <LoginForm returnTo={returnTo} />
         </section>
       </main>
     </>
