@@ -95,6 +95,7 @@ export function LibraryCategoriesEditor({
       )}
       <UploadCategoryStep
         layout="page"
+        showInactive
         categories={categories}
         selectedIds={draft}
         onSelectionChange={setDraft}

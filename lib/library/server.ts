@@ -684,16 +684,10 @@ export async function libraryCommand(
         ),
       ];
       const subs = await tx.academy_subcategories.findMany({
-        where: { id: { in: ids }, is_active: true },
+        where: { id: { in: ids } },
       });
-      const categories = await tx.academy_categories.findMany({
-        where: { id: { in: subs.map((s) => s.category_id) }, is_active: true },
-      });
-      if (
-        subs.length !== ids.length ||
-        subs.some((s) => !categories.some((c) => c.id === s.category_id))
-      )
-        throw new Error("Selecione subcategorias ativas.");
+      if (subs.length !== ids.length)
+        throw new Error("Uma subcategoria não está mais disponível.");
       if (post.active === 1 && ids.length === 0)
         throw new Error("Arquivo publicado precisa de uma subcategoria.");
       await tx.pt_posts.update({
@@ -799,10 +793,9 @@ export async function libraryCommand(
       const categories = await tx.academy_categories.findMany({
         where: { id: { in: subs.map((s) => s.category_id) }, is_active: true },
       });
-      const classified =
-        subs.length === links.length &&
-        subs.length > 0 &&
-        subs.every((s) => categories.some((c) => c.id === s.category_id));
+      const classified = subs.some((s) =>
+        categories.some((c) => c.id === s.category_id),
+      );
       const version = await tx.academy_library_versions.findFirst({
         where: {
           id: post.library_version_id ?? "",
