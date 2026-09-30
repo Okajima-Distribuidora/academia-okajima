@@ -21,11 +21,7 @@ export function VideoCategoriesEditor({
   saveAction: (ids: number[]) => Promise<{ ok: boolean; message?: string }>;
 }) {
   const allowed = new Set(
-    categories
-      .filter((item) => item.isActive)
-      .flatMap((item) =>
-        item.subcategories.filter((sub) => sub.isActive).map((sub) => sub.id),
-      ),
+    categories.flatMap((item) => item.subcategories.map((sub) => sub.id)),
   );
   const initial = selectedIds.filter((id) => allowed.has(id));
   const [saved, setSaved] = useState(initial);
@@ -84,6 +80,7 @@ export function VideoCategoriesEditor({
       </header>
       <UploadCategoryStep
         layout="page"
+        showInactive
         categories={categories}
         selectedIds={draft}
         onSelectionChange={setDraft}

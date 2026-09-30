@@ -36,20 +36,18 @@ export async function updateStudioVideoCategories(
         "academy_subcategories.category_id",
       )
       .select("academy_subcategories.id")
-      .where("academy_subcategories.is_active", "=", 1)
-      .where("academy_categories.is_active", "=", 1)
       .execute();
     const allowed = new Set(available.map((item) => item.id));
     if (selected.some((id) => !allowed.has(id)))
       throw new Error(
-        "Uma categoria foi desativada. Atualize a página e tente novamente.",
+        "Uma subcategoria não está mais disponível. Atualize a página e tente novamente.",
       );
     const existing = await trx
       .selectFrom("academy_video_subcategories")
       .select("subcategory_id")
       .where("video_id", "=", video.id)
       .execute();
-    // Preserve hidden inactive links and the creation timestamps of unchanged links.
+    // Preserve creation timestamps of unchanged links.
     const removed = existing
       .filter(
         (item) =>

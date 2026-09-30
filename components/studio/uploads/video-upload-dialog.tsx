@@ -944,6 +944,7 @@ export function UploadCategoryStep({
   disabled = false,
   hideHeading = false,
   layout = "modal",
+  showInactive = false,
   description = "Selecione as subcategorias em que este vídeo será exibido.",
 }: {
   categories: StudioCategory[];
@@ -952,14 +953,15 @@ export function UploadCategoryStep({
   disabled?: boolean;
   hideHeading?: boolean;
   layout?: "modal" | "page";
+  showInactive?: boolean;
   description?: string;
 }) {
-  const activeCategories = categories
-    .filter((category) => category.isActive)
+  const visibleCategories = categories
+    .filter((category) => showInactive || category.isActive)
     .map((category) => ({
       ...category,
       subcategories: category.subcategories.filter(
-        (subcategory) => subcategory.isActive,
+        (subcategory) => showInactive || subcategory.isActive,
       ),
     }))
     .filter((category) => category.subcategories.length > 0);
@@ -995,16 +997,27 @@ export function UploadCategoryStep({
           </div>
         )}
 
-        {activeCategories.length > 0 ? (
+        {visibleCategories.length > 0 ? (
           <div className="flex flex-col gap-4">
-            {activeCategories.map((category) => (
+            {visibleCategories.map((category) => (
               <fieldset
                 disabled={disabled}
                 key={category.id}
-                className="flex flex-col gap-3 rounded-md border bg-card p-4 text-card-foreground shadow-xs sm:p-5"
+                className={cn(
+                  "flex flex-col gap-3 rounded-md border bg-card p-4 text-card-foreground shadow-xs sm:p-5",
+                  showInactive && !category.isActive && "bg-muted/30",
+                )}
               >
-                <legend className="px-1 text-sm font-semibold uppercase">
+                <legend
+                  className={cn(
+                    "px-1 text-sm font-semibold uppercase",
+                    showInactive &&
+                      !category.isActive &&
+                      "text-muted-foreground",
+                  )}
+                >
                   {category.name}
+                  {showInactive && !category.isActive && " (desativado)"}
                 </legend>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {category.subcategories.map((subcategory) => {
@@ -1013,7 +1026,12 @@ export function UploadCategoryStep({
                     return (
                       <label
                         key={subcategory.id}
-                        className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border bg-background px-3 py-2 transition-colors hover:bg-muted has-data-checked:border-primary has-data-checked:bg-primary/5"
+                        className={cn(
+                          "flex min-h-11 cursor-pointer items-center gap-3 rounded-md border bg-background px-3 py-2 transition-colors hover:bg-muted has-data-checked:border-primary has-data-checked:bg-primary/5",
+                          showInactive &&
+                            (!category.isActive || !subcategory.isActive) &&
+                            "border-muted-foreground/20 bg-muted/30 text-muted-foreground",
+                        )}
                       >
                         <Checkbox
                           checked={checked}
@@ -1023,6 +1041,9 @@ export function UploadCategoryStep({
                         />
                         <span className="min-w-0 flex-1 truncate text-sm font-medium">
                           {subcategory.name}
+                          {showInactive &&
+                            !subcategory.isActive &&
+                            " (desativado)"}
                         </span>
                       </label>
                     );

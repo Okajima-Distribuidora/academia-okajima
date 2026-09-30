@@ -31,7 +31,7 @@ function fixture() {
         },
         async execute() {
           return table === "academy_subcategories"
-            ? [{ id: 1 }, { id: 2 }]
+            ? [{ id: 1 }, { id: 2 }, { id: 99 }]
             : [{ subcategory_id: 1 }, { subcategory_id: 99 }];
         },
       };
@@ -64,16 +64,16 @@ function fixture() {
   return { db, writes, filters };
 }
 
-test("unchanged selection preserves inactive links and does not rewrite timestamps", async () => {
+test("unchanged selection preserves inactive links and timestamps", async () => {
   const { db, writes } = fixture();
-  await updateStudioVideoCategories("video", [1, 1], db);
+  await updateStudioVideoCategories("video", [1, 99, 1], db);
   assert.deepEqual(writes, []);
 });
 
-test("category edits remove only deselected active links and insert new links", async () => {
+test("category edits remove deselected links and insert new links", async () => {
   const { db, writes, filters } = fixture();
   await updateStudioVideoCategories("video", [2], db);
-  assert.deepEqual(writes[1].value, ["subcategory_id", "in", [1]]);
+  assert.deepEqual(writes[1].value, ["subcategory_id", "in", [1, 99]]);
   assert.deepEqual(
     (writes[2].value as Array<{ subcategory_id: number }>).map(
       (row) => row.subcategory_id,
@@ -81,16 +81,13 @@ test("category edits remove only deselected active links and insert new links", 
     [2],
   );
   assert.ok(
-    filters.some(
-      (filter) =>
-        filter[0] === "academy_categories.is_active" && filter[2] === 1,
-    ),
+    !filters.some((filter) => filter[0] === "academy_categories.is_active"),
   );
 });
 
-test("invalid or inactive selections cannot write links", async () => {
+test("invalid or missing selections cannot write links", async () => {
   const { db, writes } = fixture();
-  await assert.rejects(updateStudioVideoCategories("video", [99], db));
+  await assert.rejects(updateStudioVideoCategories("video", [100], db));
   await assert.rejects(updateStudioVideoCategories("video", [-1], db));
   assert.deepEqual(writes, []);
 });
