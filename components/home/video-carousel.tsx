@@ -8,6 +8,7 @@ import {
 import Link from "next/link";
 import {
   type ComponentType,
+  type ReactNode,
   useCallback,
   useEffect,
   useRef,
@@ -36,6 +37,7 @@ export function VideoCarousel({
   listId,
   title,
   description,
+  headingAction,
   HeadingIcon = IconTag,
   videos,
   categorySlug,
@@ -47,6 +49,7 @@ export function VideoCarousel({
   listId: string;
   title: string;
   description?: string | null;
+  headingAction?: ReactNode;
   HeadingIcon?: ComponentType<HeadingIconProps>;
   videos: RecentVideo[];
   categorySlug: string;
@@ -107,9 +110,7 @@ export function VideoCarousel({
       Math.max(0, track.scrollLeft + distance * direction),
     );
     const remainingDistance =
-      direction === 1
-        ? maxScrollLeft - nextScrollLeft
-        : nextScrollLeft;
+      direction === 1 ? maxScrollLeft - nextScrollLeft : nextScrollLeft;
     const targetScrollLeft =
       remainingDistance < distance
         ? direction === 1
@@ -135,9 +136,18 @@ export function VideoCarousel({
           <HeadingIcon stroke={1.8} />
         </span>
         <div className="home-recent-heading-copy">
-          <h2 id={headingId} className="home-recent-heading-title">
-            {title}
-          </h2>
+          <div className="flex min-w-0 items-center gap-2">
+            <h2
+              id={headingId}
+              className={cn(
+                "home-recent-heading-title",
+                headingAction && "min-w-0 truncate",
+              )}
+            >
+              {title}
+            </h2>
+            {headingAction}
+          </div>
           {description ? (
             <p className="home-recent-heading-description">{description}</p>
           ) : null}

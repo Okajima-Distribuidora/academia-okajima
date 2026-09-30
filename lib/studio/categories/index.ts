@@ -143,7 +143,7 @@ export async function updateStudioCategory(
 ): Promise<CategoryEditState> {
   const name = requiredText(formData, "name");
   const description = optionalText(formData, "description");
-  const sortOrder = Number(requiredText(formData, "sortOrder"));
+  const status = requiredText(formData, "status");
   if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) {
     return { status: "error", message: "Categoria não encontrada." };
   }
@@ -159,20 +159,16 @@ export async function updateStudioCategory(
       message: "A descrição deve ter até 500 caracteres.",
     };
   }
-  if (
-    !Number.isInteger(sortOrder) ||
-    sortOrder < -2147483648 ||
-    sortOrder > 2147483647
-  ) {
+  if (status !== "active" && status !== "inactive") {
     return {
       status: "error",
-      message: "Informe uma ordem inteira entre -2147483648 e 2147483647.",
+      message: "Selecione um status válido para a categoria.",
     };
   }
   // Keep the public slug and all existing video/subcategory relationships stable.
   const result = await getPrisma().academy_categories.updateMany({
     where: { id },
-    data: { name, description, sort_order: sortOrder },
+    data: { name, description, is_active: status === "active" },
   });
   return result.count > 0
     ? { status: "success", message: "Categoria atualizada com sucesso." }
@@ -198,4 +194,47 @@ export async function createStudioSubcategory(
       is_active: true,
     },
   });
+}
+
+export async function updateStudioSubcategory(
+  categoryId: number,
+  formData: FormData,
+): Promise<CategoryEditState> {
+  const subcategoryId = Number(requiredText(formData, "subcategoryId"));
+  const name = requiredText(formData, "name");
+  const description = optionalText(formData, "description");
+  const status = requiredText(formData, "status");
+  if (
+    !Number.isSafeInteger(categoryId) ||
+    categoryId < 1 ||
+    categoryId > 2147483647 ||
+    !Number.isSafeInteger(subcategoryId) ||
+    subcategoryId < 1 ||
+    subcategoryId > 2147483647
+  )
+    return { status: "error", message: "Subcategoria não encontrada." };
+  if (!name || name.length > 120)
+    return {
+      status: "error",
+      message: "Informe um título com até 120 caracteres.",
+    };
+  if (description && description.length > 500)
+    return {
+      status: "error",
+      message: "A descrição deve ter até 500 caracteres.",
+    };
+  if (status !== "active" && status !== "inactive")
+    return {
+      status: "error",
+      message: "Selecione um status válido para a subcategoria.",
+    };
+
+  // Keep the public slug, category and existing video/library links stable.
+  const result = await getPrisma().academy_subcategories.updateMany({
+    where: { id: subcategoryId, category_id: categoryId },
+    data: { name, description, is_active: status === "active" },
+  });
+  return result.count > 0
+    ? { status: "success", message: "Subcategoria atualizada com sucesso." }
+    : { status: "error", message: "Subcategoria não encontrada." };
 }

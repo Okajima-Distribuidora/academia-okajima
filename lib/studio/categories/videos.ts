@@ -60,6 +60,8 @@ export async function listStudioCategoryVideos(category: {
   return subcategories.map((subcategory) => ({
     id: subcategory.id,
     name: decodeLegacyText(subcategory.name),
+    description: subcategory.description,
+    sortOrder: subcategory.sort_order,
     isActive: subcategory.is_active,
     videos: subcategory.videos.flatMap(({ video }) => {
       const presented = byId.get(video.id);

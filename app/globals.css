@@ -48,6 +48,9 @@ html.lenis body {
   --color-info: var(--info);
   --color-soft: var(--soft);
   --color-upload-drop: var(--upload-drop);
+  --color-move-card: var(--move-card);
+  --color-move-card-foreground: var(--move-card-foreground);
+  --color-move-card-border: var(--move-card-border);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -75,6 +78,9 @@ html.lenis body {
   --foreground: #0f172a;
   --soft: #f8fafc;
   --upload-drop: color-mix(in srgb, #0f2747 7%, var(--background));
+  --move-card: #fef9c3;
+  --move-card-foreground: #713f12;
+  --move-card-border: #eab308;
   --card: #ffffff;
   --card-foreground: #0f172a;
   --popover: #ffffff;
@@ -119,6 +125,9 @@ html.lenis body {
   --foreground: #f8fafc;
   --soft: #0f172a;
   --upload-drop: color-mix(in srgb, #17365f 42%, var(--background));
+  --move-card: #422006;
+  --move-card-foreground: #fef9c3;
+  --move-card-border: #facc15;
   --card: #0f172a;
   --card-foreground: #f8fafc;
   --popover: #0f172a;
