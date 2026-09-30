@@ -160,6 +160,22 @@ export function HomeSidebar({
         const href = categoryHref(category);
         const isCurrentCategory = !searching && pathname === href;
 
+        if (category.subcategories.length === 0)
+          return (
+            <SidebarMenuItem key={category.id}>
+              <SidebarMenuButton
+                render={<Link href={href} />}
+                isActive={isCurrentCategory}
+                aria-current={isCurrentCategory ? "page" : undefined}
+                tooltip={category.label}
+                onClick={closeMobileSidebar}
+                className="home-nav-item group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:p-0!"
+              >
+                <IconCategory aria-hidden stroke={1.7} />
+                <span>{category.label}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          );
         return (
           <SidebarMenuItem key={category.id}>
             <Collapsible

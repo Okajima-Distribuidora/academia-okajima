@@ -4,6 +4,22 @@ import {
 } from "@/lib/studio/content/filters";
 
 export const queryKeys = {
+  library: {
+    analyticsForFile: (id: number) => ["library", "analytics", id] as const,
+    analytics: (id: number, period: string, page: number) =>
+      ["library", "analytics", id, period, page] as const,
+    studioCatalog: (params: string) =>
+      ["library", "studio-catalog", params] as const,
+    all: ["library"] as const,
+    catalog: (studio: boolean, search: string, page: number) =>
+      ["library", "catalog", studio, search, page] as const,
+    file: (id: number) => ["library", "file", id] as const,
+    studioComments: (id: number, page: number) =>
+      ["library", "comments", id, "studio", page] as const,
+    comments: (id: number) => ["library", "comments", id] as const,
+    access: (id: number, studio: boolean, version?: string) =>
+      ["library", "access", id, studio, version] as const,
+  },
   admin: {
     all: ["admin"] as const,
     users: {

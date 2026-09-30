@@ -28,8 +28,8 @@ export default async function StudioFeaturedPage() {
   async function updateSettingsAction(formData: FormData) {
     "use server";
 
-    await requireStudioUser();
-    await updateStudioFeaturedSettings(formData);
+    const actor = await requireStudioUser();
+    await updateStudioFeaturedSettings(formData, Number(actor.id));
     revalidatePath("/");
     revalidatePath("/studio/destaque");
   }
@@ -37,8 +37,8 @@ export default async function StudioFeaturedPage() {
   async function updateVideosAction(formData: FormData) {
     "use server";
 
-    await requireStudioUser();
-    await updateStudioFeaturedVideos(formData);
+    const actor = await requireStudioUser();
+    await updateStudioFeaturedVideos(formData, Number(actor.id));
     revalidatePath("/");
     revalidatePath("/studio/destaque");
   }

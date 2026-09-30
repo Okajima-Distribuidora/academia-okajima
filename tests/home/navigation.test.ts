@@ -34,7 +34,7 @@ test("home: seções inválidas retornam ao início, sem destinos externos", () 
   }
   assert.equal(homeSectionHref("home"), "/");
   assert.equal(homeSectionHref("categoria"), "/?secao=categoria");
-  assert.equal(homeSectionHref("biblioteca"), "/?secao=biblioteca");
+  assert.equal(homeSectionHref("biblioteca"), "/biblioteca");
   assert.equal(categoryHref({ slug: "vendas" }), "/categoria-vendas");
   assert.equal(
     categoryHref({ slug: "integração" }),

@@ -881,12 +881,14 @@ export function VideoUploadDialogProvider({
   );
 }
 
-function UploadSteps({
+export function UploadSteps({
   currentStep,
   onStepChange,
+  label = "Etapas do vídeo",
 }: {
   currentStep: UploadStep;
   onStepChange: (step: UploadStep) => void;
+  label?: string;
 }) {
   const steps: Array<{ id: UploadStep; label: string }> = [
     { id: "details", label: "Detalhes" },
@@ -894,7 +896,7 @@ function UploadSteps({
   ];
 
   return (
-    <nav className="border-b px-5 py-3 sm:px-8" aria-label="Etapas do vídeo">
+    <nav className="border-b px-5 py-3 sm:px-8" aria-label={label}>
       <ol className="relative grid grid-cols-2">
         <span
           aria-hidden="true"
@@ -942,6 +944,7 @@ export function UploadCategoryStep({
   disabled = false,
   hideHeading = false,
   layout = "modal",
+  description = "Selecione as subcategorias em que este vídeo será exibido.",
 }: {
   categories: StudioCategory[];
   selectedIds: number[];
@@ -949,6 +952,7 @@ export function UploadCategoryStep({
   disabled?: boolean;
   hideHeading?: boolean;
   layout?: "modal" | "page";
+  description?: string;
 }) {
   const activeCategories = categories
     .filter((category) => category.isActive)
@@ -987,9 +991,7 @@ export function UploadCategoryStep({
         {!hideHeading && (
           <div className="flex flex-col gap-1">
             <h2 className="text-2xl font-semibold">Categoria</h2>
-            <p className="text-sm text-muted-foreground">
-              Selecione as subcategorias em que este vídeo será exibido.
-            </p>
+            <p className="text-sm text-muted-foreground">{description}</p>
           </div>
         )}
 

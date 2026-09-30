@@ -2,11 +2,12 @@ import { Suspense } from "react";
 import { ForcePasswordChangeDialog } from "@/components/auth/force-password-change-dialog";
 import { SessionRefresh } from "@/components/auth/session-refresh";
 import { HomeShell } from "@/components/home/home-shell";
-import { SmoothScrollProvider } from "@/components/providers/smooth-scroll-provider";
 import { ProtectedShellLoading } from "@/components/home/protected-shell-loading";
+import { SmoothScrollProvider } from "@/components/providers/smooth-scroll-provider";
 import { Toaster } from "@/components/ui/toast";
 import { requireUser } from "@/lib/auth/session";
 import { listHomeCategoryNavigation } from "@/lib/home/catalog";
+import { listLibraryNavigation } from "@/lib/library/navigation";
 import { listStudioCategories } from "@/lib/studio/categories";
 
 export default async function ProtectedLayout({
@@ -26,9 +27,10 @@ async function ProtectedLayoutContent({
 }: {
   children: React.ReactNode;
 }) {
-  const [user, categoryNavigation] = await Promise.all([
+  const [user, categoryNavigation, libraryNavigation] = await Promise.all([
     requireUser(),
     listHomeCategoryNavigation(),
+    listLibraryNavigation(),
   ]);
   const studioCategories = user.isStudioAdmin
     ? await listStudioCategories()
@@ -42,6 +44,7 @@ async function ProtectedLayoutContent({
           rca={user.codigorca}
           categories={categoryNavigation}
           categoryNavigation={categoryNavigation}
+          libraryNavigation={libraryNavigation}
           studioCategories={studioCategories}
           isStudioAdmin={user.isStudioAdmin}
         >

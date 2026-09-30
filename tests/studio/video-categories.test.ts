@@ -20,6 +20,9 @@ function fixture() {
           filters.push(args);
           return query;
         },
+        orderBy() {
+          return query;
+        },
         forUpdate() {
           return query;
         },

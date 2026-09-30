@@ -15,6 +15,7 @@ import {
 import studioIcon from "@/app/icon.png";
 import { AdminSidebar } from "@/components/admin/layout/admin-sidebar";
 import { Brand } from "@/components/brand";
+import { LibrarySidebar } from "@/components/library/sidebar";
 import { StudioSidebar } from "@/components/studio/layout/studio-sidebar";
 import { StudioSidebarStateProvider } from "@/components/studio/layout/studio-sidebar-context";
 import {
@@ -32,6 +33,7 @@ import {
 import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { HomeCategory, HomeCategoryNavigation } from "@/lib/home/catalog";
+import type { LibraryFolder } from "@/lib/library/contracts";
 import type { StudioCategory } from "@/lib/studio/categories/types";
 import { cn } from "@/lib/utils";
 import { CategoryFilter } from "./category-filter";
@@ -180,7 +182,10 @@ function HomeTopbar({
                   <ArrowUpFromLine aria-hidden="true" />
                   Enviar vídeos
                 </DropdownMenuItem>
-                <DropdownMenuItem className="h-9 gap-3 rounded-lg px-3 text-sm font-medium">
+                <DropdownMenuItem
+                  className="h-9 gap-3 rounded-lg px-3 text-sm font-medium"
+                  render={<Link href="/studio/biblioteca?enviar=1" />}
+                >
                   <SquarePen aria-hidden="true" />
                   Enviar arquivos
                 </DropdownMenuItem>
@@ -228,6 +233,7 @@ export function HomeShell({
   rca,
   categories,
   categoryNavigation,
+  libraryNavigation,
   studioCategories,
   isStudioAdmin,
 }: {
@@ -236,6 +242,7 @@ export function HomeShell({
   rca: string;
   categories: HomeCategory[];
   categoryNavigation: HomeCategoryNavigation[];
+  libraryNavigation: LibraryFolder[];
   studioCategories: StudioCategory[];
   isStudioAdmin: boolean;
 }) {
@@ -268,6 +275,13 @@ export function HomeShell({
                 <AdminSidebar name={name} rca={rca} />
               ) : isStudio ? (
                 <StudioSidebar name={name} rca={rca} />
+              ) : pathname.startsWith("/biblioteca") ? (
+                <LibrarySidebar
+                  folders={libraryNavigation}
+                  name={name}
+                  rca={rca}
+                  isStudioAdmin={isStudioAdmin}
+                />
               ) : (
                 <HomeSidebar
                   name={name}

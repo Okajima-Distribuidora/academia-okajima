@@ -2,6 +2,7 @@
 
 import {
   IconArrowLeft,
+  IconBooks,
   IconBrandYoutube,
   IconChartBar,
   IconChevronsUp,
@@ -18,6 +19,7 @@ import { usePathname } from "next/navigation";
 
 import { Brand } from "@/components/brand";
 import { UserMenu } from "@/components/home/user-menu";
+import { LibraryEditorSidebar } from "@/components/library/editor-sidebar";
 import { useStudioSidebarState } from "@/components/studio/layout/studio-sidebar-context";
 import { ThemeSelector } from "@/components/theme-selector";
 import { Button } from "@/components/ui/button";
@@ -74,6 +76,16 @@ export function StudioSidebar({ name, rca }: { name: string; rca: string }) {
   const closeMobile = () => {
     if (isMobile) setOpenMobile(false);
   };
+  const libraryEditor = /^\/studio\/biblioteca\/(\d+)$/.exec(pathname);
+  if (libraryEditor)
+    return (
+      <LibraryEditorSidebar
+        key={libraryEditor[1]}
+        id={Number(libraryEditor[1])}
+        name={name}
+        rca={rca}
+      />
+    );
   const navigation = [
     {
       href: "/studio/dashboard",
@@ -98,6 +110,12 @@ export function StudioSidebar({ name, rca }: { name: string; rca: string }) {
       label: "Destaque",
       icon: IconChevronsUp,
       active: pathname === "/studio/destaque",
+    },
+    {
+      href: "/studio/biblioteca",
+      label: "Biblioteca",
+      icon: IconBooks,
+      active: pathname.startsWith("/studio/biblioteca"),
     },
   ];
 

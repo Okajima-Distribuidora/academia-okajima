@@ -21,6 +21,9 @@ export function useStudioAnalytics(
         signal,
       });
     },
-    staleTime: 60_000,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchInterval: false,
   });
 }

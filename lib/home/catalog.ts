@@ -531,12 +531,10 @@ export async function listHomeCategoryNavigation(): Promise<
     subcategoriesByCategory.set(subcategory.categoryId, current);
   }
 
-  return categories.flatMap((category) => {
-    const visibleSubcategories = subcategoriesByCategory.get(category.id) ?? [];
-    return visibleSubcategories.length > 0
-      ? [{ ...category, subcategories: visibleSubcategories }]
-      : [];
-  });
+  return categories.map((category) => ({
+    ...category,
+    subcategories: subcategoriesByCategory.get(category.id) ?? [],
+  }));
 }
 
 async function listSubcategoryVideos(subcategory: HomeSubcategory) {

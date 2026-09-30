@@ -1,6 +1,8 @@
 import "server-only";
 
 import { sql } from "kysely";
+import { auditVideoChange, videoSnapshot } from "@/lib/audit/content";
+import { auditVimeoChange } from "@/lib/audit/vimeo";
 import { getDb } from "@/lib/db";
 import type { VideoUploadStatus } from "@/lib/db/types";
 import {
@@ -314,6 +316,7 @@ export async function updateStudioVideoPrivacy(
   publicId: string,
   privacy: StudioVideoPrivacy,
   decision: FeaturedPrivacyDecision = {},
+  actorId: number | null = null,
 ): Promise<boolean> {
   return getDb()
     .transaction()
@@ -332,6 +335,7 @@ export async function updateStudioVideoPrivacy(
 
       if (!video) return false;
 
+      const before = await videoSnapshot(trx, video.id);
       await trx
         .updateTable("videos")
         .set({
@@ -347,6 +351,7 @@ export async function updateStudioVideoPrivacy(
         .executeTakeFirst();
 
       await reconcileFeaturedSelection(trx);
+      await auditVideoChange(trx, video.id, actorId, "visibility", before);
       return true;
     });
 }
@@ -539,7 +544,10 @@ export async function getStudioVideoDownload(publicId: string) {
     : null;
 }
 
-export async function deleteStudioVideo(publicId: string): Promise<boolean> {
+export async function deleteStudioVideo(
+  publicId: string,
+  actorId: number | null = null,
+): Promise<boolean> {
   const db = getDb();
   const video = await db
     .selectFrom("videos")
@@ -554,11 +562,15 @@ export async function deleteStudioVideo(publicId: string): Promise<boolean> {
   if (video.upload_status === "deleted" || video.deleted_at) return true;
 
   const vimeoId = extractVimeoId(video.vimeo, video.video_location);
-  if (vimeoId) await deleteVimeoVideo(vimeoId);
+  if (vimeoId)
+    await auditVimeoChange(publicId, actorId, "vimeo-delete", () =>
+      deleteVimeoVideo(vimeoId),
+    );
 
   const now = new Date();
   await db.transaction().execute(async (trx) => {
     await lockFeaturedSelection(trx);
+    const before = await videoSnapshot(trx, video.id);
     await trx
       .updateTable("videos")
       .set({
@@ -572,6 +584,7 @@ export async function deleteStudioVideo(publicId: string): Promise<boolean> {
       .where("deleted_at", "is", null)
       .executeTakeFirst();
     await reconcileFeaturedSelection(trx);
+    await auditVideoChange(trx, video.id, actorId, "delete", before);
   });
 
   return true;
@@ -580,6 +593,7 @@ export async function deleteStudioVideo(publicId: string): Promise<boolean> {
 export async function updateStudioVideoDetails(
   publicId: string,
   formData: FormData,
+  actorId: number | null = null,
 ): Promise<void> {
   const title = readOptionalText(formData, "title").slice(0, 100);
   const description = readOptionalText(formData, "description");
@@ -613,6 +627,7 @@ export async function updateStudioVideoDetails(
   await db.transaction().execute(async (trx) => {
     await lockFeaturedSelection(trx);
     await reconcileFeaturedSelection(trx);
+    const before = await videoSnapshot(trx, video.id);
     await trx
       .updateTable("videos")
       .set({
@@ -641,5 +656,6 @@ export async function updateStudioVideoDetails(
           .executeTakeFirst();
       }
     }
+    await auditVideoChange(trx, video.id, actorId, "details", before);
   });
 }

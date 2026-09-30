@@ -546,7 +546,26 @@ model profile_fields {
   @@index([registration_page], map: "registration_page")
 }
 
+enum LibraryPrivacy {
+  public
+  private
+  unlisted
+}
+
 model pt_posts {
+  library_deleted_at DateTime? @db.DateTime(3)
+  library_privacy LibraryPrivacy @default(unlisted)
+  library_read_sessions academy_library_read_sessions[]
+  library_downloads academy_library_downloads[]
+  library_created_at DateTime? @db.DateTime(3)
+  library_updated_at DateTime? @db.DateTime(3)
+  library_published_at DateTime? @db.DateTime(3)
+  library_document_at DateTime? @db.DateTime(3)
+  library_archived_at DateTime? @db.DateTime(3)
+  library_version_id String? @db.VarChar(36)
+  library_cover_path String? @db.VarChar(500)
+  library_cover_bucket String? @db.VarChar(100)
+  library_next_version Int @default(1)
   id          Int     @id @default(autoincrement())
   title       String  @default("") @db.VarChar(300)
   description String  @default("") @db.VarChar(500)
@@ -564,6 +583,8 @@ model pt_posts {
   @@index([title(length: 255)], map: "title")
   @@index([user_id], map: "user_id")
   @@index([views], map: "views")
+  @@index([active, library_archived_at, library_document_at, id], map: "library_listing_idx")
+  @@index([library_privacy, active, library_archived_at, library_document_at, id], map: "library_privacy_listing_idx")
 }
 
 model queue {
@@ -1275,4 +1296,149 @@ model withdrawal_requests {
   type          String @default("") @db.VarChar(100)
   requested     String @default("") @db.VarChar(100)
   status        Int    @default(0)
+}
+
+model academy_library_subcategories {
+post_id Int
+subcategory_id Int
+created_at DateTime @default(now()) @db.DateTime(3)
+@@id([post_id, subcategory_id])
+@@index([subcategory_id], map: "subcategory_id")
+}
+
+model academy_library_versions {
+  read_sessions academy_library_read_sessions[]
+  downloads academy_library_downloads[]
+page_count Int?
+id String @id @db.VarChar(36)
+post_id Int
+number Int
+bucket String @db.VarChar(100)
+path String @unique(map: "path") @db.VarChar(500)
+name String @db.VarChar(255)
+mime String @db.VarChar(100)
+bytes Int
+checksum String @db.VarChar(64)
+user_id Int
+status String @default("ready") @db.VarChar(24)
+created_at DateTime @default(now()) @db.DateTime(3)
+deleted_at DateTime? @db.DateTime(3)
+@@unique([post_id, number], map: "post_id")
+@@index([post_id, status], map: "post_id_2")
+}
+
+model academy_library_uploads {
+id String @id @db.VarChar(36)
+post_id Int
+user_id Int
+kind String @db.VarChar(12)
+bucket String @db.VarChar(100)
+path String @unique(map: "path") @db.VarChar(500)
+name String @db.VarChar(255)
+mime String @db.VarChar(100)
+bytes Int
+status String @default("pending") @db.VarChar(24)
+created_at DateTime @default(now()) @db.DateTime(3)
+completed_at DateTime? @db.DateTime(3)
+@@index([post_id, status], map: "post_id")
+@@index([status, created_at], map: "status")
+}
+
+model academy_library_events {
+id String @id @db.VarChar(36)
+post_id Int
+version_id String? @db.VarChar(36)
+user_id Int
+action String @db.VarChar(24)
+created_at DateTime @default(now()) @db.DateTime(3)
+@@index([post_id, created_at], map: "post_id")
+}
+
+model academy_library_cleanup {
+not_before DateTime @default(now()) @db.DateTime(3)
+id String @id @db.VarChar(36)
+bucket String @db.VarChar(100)
+path String @unique(map: "path") @db.VarChar(500)
+version_id String? @db.VarChar(36)
+attempts Int @default(0)
+created_at DateTime @default(now()) @db.DateTime(3)
+completed_at DateTime? @db.DateTime(3)
+@@index([completed_at, created_at], map: "completed_at")
+}
+
+model academy_library_comments {
+id Int @id @default(autoincrement())
+post_id Int
+parent_id Int?
+user_id Int
+text String @db.Text
+hidden Boolean @default(false)
+moderated_by Int?
+moderated_at DateTime? @db.DateTime(3)
+created_at DateTime @default(now()) @db.DateTime(3)
+@@index([post_id, parent_id, created_at], map: "post_id")
+@@index([user_id], map: "user_id")
+}
+
+model academy_library_comment_reactions {
+comment_id Int
+user_id Int
+reaction String @db.VarChar(8)
+updated_at DateTime @default(now()) @db.DateTime(3)
+@@id([comment_id, user_id])
+}
+
+model academy_library_comment_pins {
+post_id Int @id
+comment_id Int @unique(map: "comment_id")
+user_id Int
+updated_at DateTime @default(now()) @db.DateTime(3)
+}
+
+model academy_library_comment_quota {
+user_id Int @id
+count Int @default(0)
+started_at DateTime @default(now()) @db.DateTime(3)
+}
+
+model academy_library_read_sessions {
+  post pt_posts @relation(fields: [post_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "library_read_post_fk")
+  version academy_library_versions @relation(fields: [version_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "library_read_version_fk")
+  id String @id @db.VarChar(36)
+  post_id Int
+  version_id String @db.VarChar(36)
+  user_id Int
+  page_count Int
+  sequence Int @default(0)
+  page_ms Json
+  active_ms Int @default(0)
+  created_at DateTime @default(now()) @db.DateTime(3)
+  updated_at DateTime @default(now()) @db.DateTime(3)
+  @@index([post_id, user_id, version_id], map: "library_read_document_user_idx")
+  @@index([user_id, created_at], map: "library_read_user_time_idx")
+}
+model academy_library_downloads {
+  post pt_posts @relation(fields: [post_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "library_download_post_fk")
+  version academy_library_versions @relation(fields: [version_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "library_download_version_fk")
+  id String @id @db.VarChar(36)
+  post_id Int
+  version_id String @db.VarChar(36)
+  user_id Int
+  created_at DateTime @default(now()) @db.DateTime(3)
+  @@index([post_id, created_at], map: "library_download_document_time_idx")
+  @@index([post_id, user_id], map: "library_download_user_idx")
+}
+
+// Polymorphic identity deliberately has no FK: audit survives content/user deletion.
+model academy_content_events {
+  id String @id @db.VarChar(36)
+  content_type String @db.VarChar(8)
+  content_id Int
+  action String @db.VarChar(64)
+  actor_id Int?
+  source String @db.VarChar(16)
+  metadata Json?
+  created_at DateTime @default(now()) @db.DateTime(3)
+  @@index([content_type, content_id, created_at], map: "content_timeline")
+  @@index([actor_id, created_at], map: "actor_timeline")
 }

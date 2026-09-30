@@ -34,6 +34,7 @@ export function normalizeHomeSearch(value: string | null | undefined) {
 }
 
 export function homeSectionHref(id: HomeSectionId) {
+  if (id === "biblioteca") return "/biblioteca";
   if (id === "categoria") return "/?secao=categoria";
   return id === "home" ? "/" : `/?secao=${id}`;
 }

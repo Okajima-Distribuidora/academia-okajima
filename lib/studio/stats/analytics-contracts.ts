@@ -19,9 +19,10 @@ export const analyticsPeriods = [
 
 export function analyticsWindow(period: AnalyticsPeriod, now = Date.now()) {
   const hour = 3_600_000;
-  const end = Math.floor(now / hour) * hour;
+  const end = now;
   const hours = period === "24h" ? 24 : period === "7d" ? 168 : 672;
-  return { start: end - hours * hour, end };
+  // Include the current partial hour without splitting the first stored bucket.
+  return { start: Math.ceil(end / hour) * hour - hours * hour, end };
 }
 
 export interface AnalyticsReport {

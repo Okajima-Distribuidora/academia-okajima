@@ -219,7 +219,19 @@ export interface ConfigTable {
   value: string;
 }
 
+export interface ContentEventsTable {
+  id: string;
+  content_type: "video" | "file";
+  content_id: number;
+  action: string;
+  actor_id: number | null;
+  source: "studio" | "system" | "legacy";
+  metadata: string | null;
+  created_at: Generated<Date>;
+}
+
 export interface Database {
+  academy_content_events: ContentEventsTable;
   academy_video_watch_sessions: WatchSessionsTable;
   academy_video_watch_hourly: WatchHourlyTable;
   academy_video_watch_daily: WatchDailyTable;

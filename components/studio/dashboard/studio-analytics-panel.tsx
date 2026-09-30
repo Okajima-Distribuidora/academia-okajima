@@ -102,17 +102,8 @@ export function StudioAnalyticsPanel({
                 <h2 className="text-lg font-semibold">
                   Pessoas que assistiram
                 </h2>
-                <p className="text-sm text-muted-foreground">
-                  {report.viewers.toLocaleString("pt-BR")}{" "}
-                  {report.viewers === 1 ? "pessoa" : "pessoas"} no período
-                </p>
               </div>
               <Table>
-                <TableCaption>
-                  Período até {dateFormat.format(new Date(report.to))}, com
-                  horas encerradas. Posição e conclusão refletem o progresso
-                  atual.
-                </TableCaption>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Pessoa</TableHead>

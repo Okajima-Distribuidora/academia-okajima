@@ -225,6 +225,7 @@ async function setConfigValue(
 
 export async function updateStudioFeaturedSettings(
   formData: FormData,
+  actorId: number | null = null,
 ): Promise<void> {
   const count = readFormNumber(
     formData,
@@ -251,7 +252,7 @@ export async function updateStudioFeaturedSettings(
         String(intervalSeconds),
         trx,
       );
-      await reconcileFeaturedSelection(trx);
+      await reconcileFeaturedSelection(trx, undefined, undefined, actorId);
     });
 }
 
@@ -275,6 +276,7 @@ function readSelectedVideoIds(formData: FormData): number[] {
 
 export async function updateStudioFeaturedVideos(
   formData: FormData,
+  actorId: number | null = null,
 ): Promise<void> {
   const selectedIds = readSelectedVideoIds(formData);
   const db = getDb();
@@ -285,6 +287,7 @@ export async function updateStudioFeaturedVideos(
       trx,
       selectedIds,
       typeof expectedIds === "string" ? expectedIds : undefined,
+      actorId,
     );
     const config = await trx
       .selectFrom("config")

@@ -225,6 +225,7 @@ export async function DELETE(request: Request) {
     await markVideoUploadRemoved({
       ...identity,
       previousStatus: record.upload_status,
+      actorId: Number(user.id),
     });
     return new Response(null, { status: 204 });
   } catch {

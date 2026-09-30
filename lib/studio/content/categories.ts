@@ -1,5 +1,6 @@
 import "server-only";
 import type { Kysely } from "kysely";
+import { auditVideoChange, videoSnapshot } from "@/lib/audit/content";
 import { getDb } from "@/lib/db";
 import type { Database } from "@/lib/db/types";
 
@@ -7,6 +8,7 @@ export async function updateStudioVideoCategories(
   publicId: string,
   ids: number[],
   db: Kysely<Database> = getDb(),
+  actorId: number | null = null,
 ) {
   if (
     !Array.isArray(ids) ||
@@ -25,6 +27,7 @@ export async function updateStudioVideoCategories(
       .forUpdate()
       .executeTakeFirst();
     if (!video) throw new Error("Vídeo não encontrado.");
+    const before = await videoSnapshot(trx, video.id);
     const available = await trx
       .selectFrom("academy_subcategories")
       .innerJoin(
@@ -74,5 +77,6 @@ export async function updateStudioVideoCategories(
           })),
         )
         .execute();
+    await auditVideoChange(trx, video.id, actorId, "categories", before);
   });
 }

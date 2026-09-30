@@ -13,7 +13,7 @@ test("short watch times are not rounded to zero hours", () => {
   assert.equal(formatWatchHours(0), "0 s");
 });
 
-test("analytics periods use exactly 24, 168 and 672 closed hours", () => {
+test("analytics periods include the current partial hour", () => {
   const now = Date.parse("2026-09-24T18:43:11Z");
   for (const [period, hours] of [
     ["24h", 24],
@@ -21,8 +21,9 @@ test("analytics periods use exactly 24, 168 and 672 closed hours", () => {
     ["28d", 672],
   ] as const) {
     const window = analyticsWindow(period, now);
-    assert.equal(window.end, Date.parse("2026-09-24T18:00:00Z"));
-    assert.equal(window.end - window.start, hours * 3_600_000);
+    assert.equal(window.end, now);
+    assert.equal(Math.ceil((window.end - window.start) / 3_600_000), hours);
+    assert.equal(window.start % 3_600_000, 0);
   }
 });
 
@@ -30,7 +31,7 @@ test("analytics windows remain valid across midnight and year boundaries", () =>
   const window = analyticsWindow("7d", Date.parse("2027-01-01T00:10:00Z"));
   assert.equal(
     new Date(window.start).toISOString(),
-    "2026-12-25T00:00:00.000Z",
+    "2026-12-25T01:00:00.000Z",
   );
 });
 

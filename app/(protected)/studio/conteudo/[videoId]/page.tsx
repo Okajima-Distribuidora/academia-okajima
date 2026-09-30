@@ -67,9 +67,14 @@ async function VideoEditorPageContent({
 
   async function saveCategoriesAction(ids: number[]) {
     "use server";
-    await requireStudioUser();
+    const actor = await requireStudioUser();
     try {
-      await updateStudioVideoCategories(videoId, ids);
+      await updateStudioVideoCategories(
+        videoId,
+        ids,
+        undefined,
+        Number(actor.id),
+      );
       revalidatePath("/", "layout");
       return { ok: true };
     } catch (error) {
@@ -86,9 +91,9 @@ async function VideoEditorPageContent({
   async function updateVideoAction(formData: FormData) {
     "use server";
 
-    await requireStudioUser();
+    const actor = await requireStudioUser();
     try {
-      await updateStudioVideoDetails(videoId, formData);
+      await updateStudioVideoDetails(videoId, formData, Number(actor.id));
     } catch (error) {
       if (error instanceof FeaturedPrivacyConfirmationError)
         return { ok: false, message: error.message };
@@ -100,9 +105,9 @@ async function VideoEditorPageContent({
 
   async function deleteVideoAction() {
     "use server";
-    await requireStudioUser();
+    const actor = await requireStudioUser();
     try {
-      if (!(await deleteStudioVideo(videoId)))
+      if (!(await deleteStudioVideo(videoId, Number(actor.id))))
         return { ok: false, message: "Vídeo não encontrado." };
       revalidatePath("/", "layout");
       return { ok: true };
@@ -129,7 +134,7 @@ async function VideoEditorPageContent({
     removeFeatured: boolean,
   ) {
     "use server";
-    await requireStudioUser();
+    const actor = await requireStudioUser();
     if (
       (privacy !== 0 && privacy !== 1 && privacy !== 2) ||
       typeof confirmFeatured !== "boolean" ||
@@ -138,10 +143,15 @@ async function VideoEditorPageContent({
       return { ok: false, message: "Privacidade inválida." };
     try {
       if (
-        !(await updateStudioVideoPrivacy(videoId, privacy, {
-          confirmFeatured,
-          removeFeatured,
-        }))
+        !(await updateStudioVideoPrivacy(
+          videoId,
+          privacy,
+          {
+            confirmFeatured,
+            removeFeatured,
+          },
+          Number(actor.id),
+        ))
       )
         return { ok: false, message: "Vídeo não encontrado." };
       revalidatePath("/", "layout");

@@ -4,7 +4,11 @@ O dashboard e a aba de análises do vídeo compartilham filtro, gráfico e tabel
 de espectadores. O acesso à API exige administrador.
 
 - Períodos: últimas 24 horas, 7 dias ou 28 dias. Usam 24, 168 ou 672 horas
-  encerradas, sem incluir a hora atual incompleta.
+  agrupadas em blocos horários, incluindo a hora atual incompleta. O início
+  coincide com o primeiro bloco; o fim é o instante da consulta. Em 7 e 28
+  dias, os blocos são agrupados por dia no fuso de São Paulo.
+- Os dados são buscados ao abrir/recarregar a tela ou mudar período/página.
+  Não há polling nem atualização automática por foco ou reconexão.
 - Visualizações vêm de `views`; tempo assistido vem de
   `academy_video_watch_hourly`. Os totais do gráfico são do período, não os
   contadores históricos de `videos.views`.

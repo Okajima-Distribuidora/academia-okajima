@@ -1,5 +1,6 @@
 import "server-only";
 import { sql, type Transaction } from "kysely";
+import { changes, recordVideoEvent } from "@/lib/audit/content";
 import { getDb } from "@/lib/db";
 import type { Database } from "@/lib/db/types";
 import { hasActiveFeaturedCategory } from "./category-eligibility";
@@ -20,6 +21,7 @@ export async function reconcileFeaturedSelection(
   trx: Transaction<Database>,
   selectedIds?: number[],
   expectedIds?: string,
+  actorId: number | null = null,
 ) {
   const configs = await trx
     .selectFrom("config")
@@ -152,6 +154,23 @@ export async function reconcileFeaturedSelection(
       })
       .where("id", "=", video.id)
       .execute();
+    const state = (
+      row: Pick<
+        typeof video,
+        | "featured"
+        | "featured_substitute_id"
+        | "featured_reserved_position"
+        | "featured_reserved_at"
+      >,
+    ) => ({
+      featured: row.featured,
+      substituteId: row.featured_substitute_id,
+      reservedPosition: row.featured_reserved_position,
+      reservedAt: row.featured_reserved_at,
+    });
+    await recordVideoEvent(trx, video.id, actorId, "featured", {
+      changes: changes(state(old), state(video)),
+    });
   }
 }
 

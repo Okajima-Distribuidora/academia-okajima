@@ -1,6 +1,7 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
+import { auditVideoChange, videoSnapshot } from "@/lib/audit/content";
 
 import { getDb } from "@/lib/db";
 import type { VideoUploadStatus } from "@/lib/db/types";
@@ -31,25 +32,31 @@ export async function createVideoUploadRecord({
   vimeoVideoId: string;
 }) {
   const now = new Date();
-  const result = await getDb()
-    .insertInto("videos")
-    .values({
-      video_id: randomUUID().replaceAll("-", ""),
-      user_id: userId,
-      title,
-      size,
-      vimeo: vimeoVideoId,
-      active: 0,
-      converted: 0,
-      approved: 0,
-      upload_status: "uploading",
-      time: Math.floor(now.getTime() / 1000),
-      upload_started_at: now,
-      upload_status_updated_at: now,
-    })
-    .executeTakeFirstOrThrow();
+  return getDb()
+    .transaction()
+    .execute(async (tx) => {
+      const result = await tx
+        .insertInto("videos")
+        .values({
+          video_id: randomUUID().replaceAll("-", ""),
+          user_id: userId,
+          title,
+          size,
+          vimeo: vimeoVideoId,
+          active: 0,
+          converted: 0,
+          approved: 0,
+          upload_status: "uploading",
+          time: Math.floor(now.getTime() / 1000),
+          upload_started_at: now,
+          upload_status_updated_at: now,
+        })
+        .executeTakeFirstOrThrow();
 
-  return Number(result.insertId);
+      const id = Number(result.insertId);
+      await auditVideoChange(tx, id, userId, "create", null);
+      return id;
+    });
 }
 
 export async function findVideoUploadRecord({
@@ -118,17 +125,29 @@ export async function transitionVideoUploadStatus({
       : { ready_at: now, converted: 1, approved: 1 };
 
   await getDb()
-    .updateTable("videos")
-    .set({
-      upload_status: to,
-      upload_status_updated_at: now,
-      ...timestamps,
-    })
-    .where("id", "=", databaseVideoId)
-    .where("user_id", "=", userId)
-    .where("vimeo", "=", vimeoVideoId)
-    .where("upload_status", "in", from)
-    .execute();
+    .transaction()
+    .execute(async (tx) => {
+      const before = await videoSnapshot(tx, databaseVideoId);
+      await tx
+        .updateTable("videos")
+        .set({
+          upload_status: to,
+          upload_status_updated_at: now,
+          ...timestamps,
+        })
+        .where("id", "=", databaseVideoId)
+        .where("user_id", "=", userId)
+        .where("vimeo", "=", vimeoVideoId)
+        .where("upload_status", "in", from)
+        .execute();
+      await auditVideoChange(
+        tx,
+        databaseVideoId,
+        null,
+        "upload-status",
+        before,
+      );
+    });
 }
 
 export async function markVideoUploadRemoved({
@@ -136,25 +155,41 @@ export async function markVideoUploadRemoved({
   userId,
   vimeoVideoId,
   previousStatus,
-}: UploadRecordIdentity & { previousStatus: VideoUploadStatus }) {
+  actorId = null,
+}: UploadRecordIdentity & {
+  previousStatus: VideoUploadStatus;
+  actorId?: number | null;
+}) {
   if (previousStatus === "cancelled" || previousStatus === "deleted") return;
 
   const now = new Date();
   const removalStatus = removalStatusFor(previousStatus);
   const isDeletion = removalStatus === "deleted";
   await getDb()
-    .updateTable("videos")
-    .set({
-      active: 0,
-      upload_status: removalStatus,
-      upload_status_updated_at: now,
-      ...(isDeletion ? { deleted_at: now } : { cancelled_at: now }),
-    })
-    .where("id", "=", databaseVideoId)
-    .where("user_id", "=", userId)
-    .where("vimeo", "=", vimeoVideoId)
-    .where("upload_status", "=", previousStatus)
-    .execute();
+    .transaction()
+    .execute(async (tx) => {
+      const before = await videoSnapshot(tx, databaseVideoId);
+      await tx
+        .updateTable("videos")
+        .set({
+          active: 0,
+          upload_status: removalStatus,
+          upload_status_updated_at: now,
+          ...(isDeletion ? { deleted_at: now } : { cancelled_at: now }),
+        })
+        .where("id", "=", databaseVideoId)
+        .where("user_id", "=", userId)
+        .where("vimeo", "=", vimeoVideoId)
+        .where("upload_status", "=", previousStatus)
+        .execute();
+      await auditVideoChange(
+        tx,
+        databaseVideoId,
+        actorId,
+        removalStatus,
+        before,
+      );
+    });
 }
 
 export async function updateVideoPresentation({
@@ -169,22 +204,33 @@ export async function updateVideoPresentation({
   durationSeconds: number;
 }) {
   const duration = formatDuration(durationSeconds);
-  const db = getDb();
-  await db
-    .updateTable("videos")
-    .set({ duration })
-    .where("id", "=", databaseVideoId)
-    .where("vimeo", "=", vimeoVideoId)
-    .execute();
+  await getDb()
+    .transaction()
+    .execute(async (db) => {
+      const before = await videoSnapshot(db, databaseVideoId);
+      await db
+        .updateTable("videos")
+        .set({ duration })
+        .where("id", "=", databaseVideoId)
+        .where("vimeo", "=", vimeoVideoId)
+        .execute();
 
-  if (thumbnailUrl) {
-    await db
-      .updateTable("videos")
-      .set({ thumbnail: thumbnailUrl })
-      .where("id", "=", databaseVideoId)
-      .where("vimeo", "=", vimeoVideoId)
-      .execute();
-  }
+      if (thumbnailUrl) {
+        await db
+          .updateTable("videos")
+          .set({ thumbnail: thumbnailUrl })
+          .where("id", "=", databaseVideoId)
+          .where("vimeo", "=", vimeoVideoId)
+          .execute();
+      }
+      await auditVideoChange(
+        db,
+        databaseVideoId,
+        null,
+        "presentation-sync",
+        before,
+      );
+    });
 }
 
 export async function updateVideoUploadDetails({
@@ -204,6 +250,7 @@ export async function updateVideoUploadDetails({
   return getDb()
     .transaction()
     .execute(async (trx) => {
+      const before = await videoSnapshot(trx, databaseVideoId);
       const video = await trx
         .selectFrom("videos")
         .select("id")
@@ -249,6 +296,7 @@ export async function updateVideoUploadDetails({
           .execute();
       }
 
+      await auditVideoChange(trx, databaseVideoId, userId, "details", before);
       return "updated";
     });
 }
