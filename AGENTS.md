@@ -71,3 +71,32 @@ ou invalidação com `@tanstack/react-query`:
 
 Informe brevemente que está seguindo o guia antes de editar integrações com
 TanStack Query.
+
+## Design de interfaces — skill obrigatória
+
+Antes de criar, modificar ou revisar interfaces, componentes, estilos, layouts,
+formulários, responsividade, interações ou animações, use a skill `emil-design-eng`:
+
+1. Leia integralmente `~/.agents/skills/emil-design-eng/SKILL.md`
+   (neste ambiente: `C:/Users/Okajima/.agents/skills/emil-design-eng/SKILL.md`).
+2. Consulte as referências indicadas pela skill que forem relevantes ao pedido.
+3. Aplique suas orientações de acabamento visual, feedback, movimento,
+   acessibilidade e desempenho, preservando a identidade visual do projeto.
+4. Use essa skill em conjunto com a skill `shadcn` e as demais regras deste
+   arquivo; ela não substitui as convenções e os componentes existentes.
+5. Informe brevemente que está usando a skill antes de iniciar o trabalho de UI.
+
+Não adicione animações nem amplie o escopo apenas para aplicar a skill.
+Se ela estiver ausente ou ilegível, informe o problema e não prossiga como se
+tivesse consultado.
+
+## Git — branches e commits
+
+- Use a branch de trabalho existente fora da `main`; não crie outra branch sem pedido explícito.
+- Antes de commitar, confira a branch, o status e o diff. Se estiver na `main`, identifique a branch de trabalho correta antes de prosseguir.
+- Agrupe commits por mudança lógica, com implementação, testes e documentação relacionados juntos.
+- Evite tanto um commit gigante com alterações independentes quanto um commit por arquivo.
+- Use mensagens claras, preferencialmente no padrão Conventional Commits, explicando a finalidade da mudança.
+- Revise o conteúdo staged e execute as verificações proporcionais ao escopo antes de commitar.
+- Preserve alterações de outros trabalhos; não as inclua incidentalmente, nem use `git add .` sem revisar todo o conteúdo.
+- Não inclua segredos, arquivos `.env`, relatórios privados ou estado local de uploads. Commit não implica autorização para push.
