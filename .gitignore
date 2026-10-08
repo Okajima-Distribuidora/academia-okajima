@@ -50,3 +50,6 @@ node_modules/
 
 # Generated Prisma client
 /lib/generated/prisma/
+
+# Local migration state (includes private resumable upload URLs)
+/.local/
