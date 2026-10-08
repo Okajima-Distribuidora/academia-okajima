@@ -5,13 +5,12 @@ import {
   IconBooks,
   IconCategory,
   IconChevronDown,
-  IconDeviceMobile,
   IconHome,
   IconX,
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type SVGProps, useEffect, useState } from "react";
 import { Brand } from "@/components/brand";
 import { ThemeSelector } from "@/components/theme-selector";
 import { Button } from "@/components/ui/button";
@@ -47,9 +46,26 @@ import {
 import { cn } from "@/lib/utils";
 import { UserMenu } from "./user-menu";
 
+// Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com/license/free
+// Copyright 2026 Fonticons, Inc. SVG supplied by the project owner.
+function ShortsIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      {...props}
+      viewBox="0 0 640 640"
+      fill="currentColor"
+      stroke="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M512.1 116.3C486.7 68.5 426.9 50.2 378.6 75.3L166.9 186.5C118.6 211.7 100.1 270.8 125.5 318.6C142.6 350.7 175.2 369.5 209.4 370.8L169.7 391.7C121.4 416.8 102.8 476 128.2 523.8C153.6 571.6 213.4 589.9 261.7 564.8L473.5 453.5C521.8 428.3 540.3 369.2 514.9 321.4C497.8 289.3 465.2 270.5 431 269.2L470.7 248.3C519 223.2 537.5 164 512.1 116.3zM392.5 320.3L264.3 399L264.3 241.1L392.5 320.2z" />
+    </svg>
+  );
+}
+
 const navigation = homeSections.map((section, index) => ({
   ...section,
-  icon: [IconHome, null, IconDeviceMobile, IconBooks][index],
+  icon: [IconHome, null, ShortsIcon, IconBooks][index],
 }));
 
 export function HomeSidebar({
@@ -276,7 +292,7 @@ export function HomeSidebar({
           onClick={closeMobileSidebar}
           className="home-nav-item group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:p-0!"
         >
-          {Icon ? <Icon aria-hidden="true" stroke={1.7} /> : null}
+          {Icon ? <Icon aria-hidden="true" stroke="1.7" /> : null}
           <span>{section.label}</span>
         </SidebarMenuButton>
       </SidebarMenuItem>

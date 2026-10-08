@@ -39,10 +39,12 @@ export function VideoReactions({
   videoId,
   initialLikesCount,
   initialReaction,
+  vertical = false,
 }: {
   videoId: number;
   initialLikesCount: number;
   initialReaction: VideoReactionState;
+  vertical?: boolean;
 }) {
   const [reaction, setReaction] = useState(initialReaction);
   const [likesCount, setLikesCount] = useState(initialLikesCount);
@@ -55,8 +57,7 @@ export function VideoReactions({
     const previousLikesCount = likesCount;
     const nextReaction = nextVideoReaction(reaction, requestedReaction);
     const likesDelta =
-      (nextReaction === "like" ? 1 : 0) -
-      (previousReaction === "like" ? 1 : 0);
+      (nextReaction === "like" ? 1 : 0) - (previousReaction === "like" ? 1 : 0);
 
     setReaction(nextReaction);
     setLikesCount((count) => count + likesDelta);
@@ -84,8 +85,64 @@ export function VideoReactions({
     }
   }
 
+  if (vertical) {
+    return (
+      <div className="shorts-reactions" role="group" aria-label="Avaliar vídeo">
+        <div className="shorts-action">
+          <Button
+            variant="secondary"
+            size="icon-lg"
+            className={cn(
+              "shorts-action-button",
+              reaction === "like" && "watch-reaction-selected",
+            )}
+            aria-label="Gostei"
+            aria-pressed={reaction === "like"}
+            disabled={isSaving}
+            onClick={() => submitReaction("like")}
+          >
+            {reaction === "like" ? (
+              <IconThumbUpFilled aria-hidden="true" />
+            ) : (
+              <IconThumbUp aria-hidden="true" />
+            )}
+          </Button>
+          <span className="shorts-action-label">{formatLikes(likesCount)}</span>
+        </div>
+        <div className="shorts-action">
+          <Button
+            variant="secondary"
+            size="icon-lg"
+            className={cn(
+              "shorts-action-button",
+              reaction === "dislike" && "watch-reaction-selected",
+            )}
+            aria-label="Não gostei"
+            aria-pressed={reaction === "dislike"}
+            disabled={isSaving}
+            onClick={() => submitReaction("dislike")}
+          >
+            {reaction === "dislike" ? (
+              <IconThumbDownFilled aria-hidden="true" />
+            ) : (
+              <IconThumbDown aria-hidden="true" />
+            )}
+          </Button>
+          <span className="shorts-action-label">Não gostei</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <ButtonGroup className="watch-reaction-group" aria-label="Avaliar vídeo">
+    <ButtonGroup
+      className={cn(
+        "watch-reaction-group",
+        vertical && "shorts-reaction-group",
+      )}
+      orientation={vertical ? "vertical" : "horizontal"}
+      aria-label="Avaliar vídeo"
+    >
       <Button
         type="button"
         variant="secondary"
