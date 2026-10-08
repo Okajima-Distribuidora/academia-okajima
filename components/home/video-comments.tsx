@@ -10,6 +10,7 @@ import {
   IconThumbDownFilled,
   IconThumbUp,
   IconThumbUpFilled,
+  IconX,
 } from "@tabler/icons-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -105,6 +106,9 @@ function ReactionButtons({
         type="button"
         variant="ghost"
         disabled={isSaving}
+        aria-label={
+          target === "reply" ? "Curtir resposta" : "Curtir comentário"
+        }
         aria-pressed={viewerReaction === "like"}
         onClick={() => void react("like")}
       >
@@ -119,6 +123,11 @@ function ReactionButtons({
         type="button"
         variant="ghost"
         disabled={isSaving}
+        aria-label={
+          target === "reply"
+            ? "Não gostei da resposta"
+            : "Não gostei do comentário"
+        }
         aria-pressed={viewerReaction === "dislike"}
         onClick={() => void react("dislike")}
       >
@@ -143,12 +152,16 @@ export function VideoComments({
   isStudioAdmin,
   initialComments,
   initialNextCursor,
+  variant = "default",
+  onClose,
 }: {
   videoId: number;
   viewerInitials: string;
   isStudioAdmin: boolean;
   initialComments: VideoComment[];
   initialNextCursor: VideoCommentCursor | null;
+  variant?: "default" | "panel";
+  onClose?: () => void;
 }) {
   const [text, setText] = useState("");
   const [isComposerActive, setIsComposerActive] = useState(false);
@@ -392,17 +405,42 @@ export function VideoComments({
 
   return (
     <section
-      className="watch-comments flex min-w-0 flex-col gap-5"
+      className={cn(
+        "watch-comments flex min-w-0 flex-col gap-5",
+        variant === "panel" && "watch-comments-panel",
+      )}
       aria-labelledby="watch-comments-title"
     >
-      <h2
-        id="watch-comments-title"
-        className="text-xl font-semibold tracking-tight"
-      >
-        {formatCommentsCount(comments.length)}
-      </h2>
+      <div className="watch-comments-header">
+        <h2
+          id="watch-comments-title"
+          className="text-xl font-semibold tracking-tight"
+        >
+          {variant === "panel" ? (
+            <>
+              Comentários{" "}
+              <span className="watch-comments-count">
+                {new Intl.NumberFormat("pt-BR").format(comments.length)}
+              </span>
+            </>
+          ) : (
+            formatCommentsCount(comments.length)
+          )}
+        </h2>
+        {onClose && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-lg"
+            aria-label="Fechar comentários"
+            onClick={onClose}
+          >
+            <IconX />
+          </Button>
+        )}
+      </div>
 
-      <div className="flex gap-3">
+      <div className="watch-comments-composer flex gap-3">
         <Avatar className="size-9">
           <AvatarFallback className="bg-primary text-primary-foreground">
             {viewerInitials}
@@ -450,281 +488,291 @@ export function VideoComments({
         </form>
       </div>
 
-      {comments.length > 0 ? (
-        <ul className="flex flex-col gap-7" aria-label="Comentários">
-          {comments.map((comment) => (
-            <li
-              key={comment.id}
-              className={cn("flex gap-3", comment.isHidden && "opacity-60")}
-            >
-              <Avatar className="size-9 shrink-0">
-                <AvatarFallback>{comment.authorInitials}</AvatarFallback>
-              </Avatar>
-              <div className="relative min-w-0 flex-1">
-                <div className="flex items-start">
-                  <div className="min-w-0 flex-1 pr-10">
-                    <p className="flex flex-wrap items-center gap-x-2 text-xs font-semibold">
-                      @{comment.authorName}
-                      <span className="font-normal text-muted-foreground">
-                        {comment.publishedLabel}
-                      </span>
-                      {comment.isPinned ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
-                          <IconPin className="size-3" />
-                          Fixado
+      <div
+        className="watch-comments-list flex flex-col gap-5"
+        data-lenis-prevent
+      >
+        {comments.length > 0 ? (
+          <ul className="flex flex-col gap-7" aria-label="Comentários">
+            {comments.map((comment) => (
+              <li
+                key={comment.id}
+                className={cn("flex gap-3", comment.isHidden && "opacity-60")}
+              >
+                <Avatar className="size-9 shrink-0">
+                  <AvatarFallback>{comment.authorInitials}</AvatarFallback>
+                </Avatar>
+                <div className="relative min-w-0 flex-1">
+                  <div className="flex items-start">
+                    <div className="min-w-0 flex-1 pr-10">
+                      <p className="flex flex-wrap items-center gap-x-2 text-xs font-semibold">
+                        @{comment.authorName}
+                        <span className="font-normal text-muted-foreground">
+                          {comment.publishedLabel}
                         </span>
-                      ) : null}
-                      {comment.isHidden ? (
-                        <span className="text-xs font-medium text-muted-foreground">
-                          Oculto
-                        </span>
-                      ) : null}
-                    </p>
+                        {comment.isPinned ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+                            <IconPin className="size-3" />
+                            Fixado
+                          </span>
+                        ) : null}
+                        {comment.isHidden ? (
+                          <span className="text-xs font-medium text-muted-foreground">
+                            Oculto
+                          </span>
+                        ) : null}
+                      </p>
+                    </div>
                   </div>
-                </div>
-                {isStudioAdmin ? (
-                  <div className="absolute top-0 right-0">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-lg"
-                            aria-label="Opções do comentário"
-                          />
-                        }
-                      >
-                        <IconDotsVertical />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="min-w-48">
-                        <DropdownMenuGroup>
-                          <DropdownMenuItem
-                            className="whitespace-nowrap"
-                            onClick={() => void togglePin(comment)}
-                          >
-                            <IconPin data-icon="inline-start" />
-                            {comment.isPinned
-                              ? "Desafixar"
-                              : "Fixar comentário"}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            className="whitespace-nowrap"
-                            onClick={() => void toggleVisibility(comment)}
-                          >
-                            {comment.isHidden ? (
-                              <IconEye data-icon="inline-start" />
-                            ) : (
-                              <IconEyeOff data-icon="inline-start" />
-                            )}
-                            {comment.isHidden
-                              ? "Exibir comentário"
-                              : "Ocultar comentário"}
-                          </DropdownMenuItem>
-                        </DropdownMenuGroup>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                ) : null}
-                <p className="mt-0.5 text-base leading-6 whitespace-pre-wrap">
-                  {comment.text}
-                </p>
-                <div className="mt-3 flex flex-wrap items-center gap-1">
-                  <ReactionButtons
-                    target="comment"
-                    id={comment.id}
-                    likesCount={comment.likesCount}
-                    dislikesCount={comment.dislikesCount}
-                    viewerReaction={comment.viewerReaction}
-                    onChange={(reaction) =>
-                      updateComment(comment.id, (current) => ({
-                        ...current,
-                        viewerReaction: reaction,
-                        likesCount:
-                          current.likesCount +
-                          (reaction === "like" ? 1 : 0) -
-                          (current.viewerReaction === "like" ? 1 : 0),
-                        dislikesCount:
-                          current.dislikesCount +
-                          (reaction === "dislike" ? 1 : 0) -
-                          (current.viewerReaction === "dislike" ? 1 : 0),
-                      }))
-                    }
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => {
-                      setReplyTarget({ comment });
-                      setReplyError(null);
-                    }}
-                  >
-                    Responder
-                  </Button>
-                </div>
-                {comment.replies.length ? (
-                  <div className="mt-2 border-l border-border pl-4">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="-ml-2 text-foreground"
-                      onClick={() => toggleReplies(comment.id)}
-                    >
-                      {comment.replies.length}{" "}
-                      {comment.replies.length === 1 ? "resposta" : "respostas"}
-                      <IconChevronDown
-                        className={
-                          expandedReplies.has(comment.id)
-                            ? "rotate-180 transition-transform"
-                            : "transition-transform"
-                        }
-                      />
-                    </Button>
-                  </div>
-                ) : null}
-                {comment.replies.length && expandedReplies.has(comment.id) ? (
-                  <ul
-                    className="flex flex-col gap-4 border-l pl-4"
-                    aria-label={`Respostas a ${comment.authorName}`}
-                  >
-                    {comment.replies.map((reply) => (
-                      <li key={reply.id} className="flex gap-2">
-                        <Avatar className="size-7">
-                          <AvatarFallback>
-                            {reply.authorInitials}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-semibold">
-                            @{reply.authorName}
-                            <span className="ml-2 font-normal text-muted-foreground">
-                              {reply.publishedLabel}
-                            </span>
-                          </p>
-                          <p className="mt-0.5 text-sm leading-6 whitespace-pre-wrap">
-                            {reply.replyToAuthorName ? (
-                              <span className="font-medium text-primary">
-                                @{reply.replyToAuthorName}{" "}
-                              </span>
-                            ) : null}
-                            {reply.text}
-                          </p>
-                          <div className="mt-3 flex items-center gap-1">
-                            <ReactionButtons
-                              target="reply"
-                              id={reply.id}
-                              likesCount={reply.likesCount}
-                              dislikesCount={reply.dislikesCount}
-                              viewerReaction={reply.viewerReaction}
-                              onChange={(reaction) =>
-                                updateReply(
-                                  comment.id,
-                                  reply.id,
-                                  (current) => ({
-                                    ...current,
-                                    viewerReaction: reaction,
-                                    likesCount:
-                                      current.likesCount +
-                                      (reaction === "like" ? 1 : 0) -
-                                      (current.viewerReaction === "like"
-                                        ? 1
-                                        : 0),
-                                    dislikesCount:
-                                      current.dislikesCount +
-                                      (reaction === "dislike" ? 1 : 0) -
-                                      (current.viewerReaction === "dislike"
-                                        ? 1
-                                        : 0),
-                                  }),
-                                )
-                              }
-                            />
+                  {isStudioAdmin ? (
+                    <div className="absolute top-0 right-0">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={
                             <Button
                               type="button"
                               variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                setReplyTarget({ comment, parentReply: reply });
-                                setReplyError(null);
-                              }}
+                              size="icon-lg"
+                              aria-label="Opções do comentário"
+                            />
+                          }
+                        >
+                          <IconDotsVertical />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="min-w-48">
+                          <DropdownMenuGroup>
+                            <DropdownMenuItem
+                              className="whitespace-nowrap"
+                              onClick={() => void togglePin(comment)}
                             >
-                              Responder
-                            </Button>
-                          </div>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {replyTarget?.comment.id === comment.id ? (
-                  <form
-                    className="mt-3 flex gap-2"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      void addReply();
-                    }}
-                  >
-                    <CommentTextArea
-                      value={replyText}
-                      maxLength={MAX_VIDEO_COMMENT_LENGTH}
-                      disabled={isReplySaving}
-                      onChange={(event) => setReplyText(event.target.value)}
-                      placeholder={
-                        replyTarget.parentReply
-                          ? `Responder a ${replyTarget.parentReply.authorName}`
-                          : "Escreva uma resposta"
+                              <IconPin data-icon="inline-start" />
+                              {comment.isPinned
+                                ? "Desafixar"
+                                : "Fixar comentário"}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="whitespace-nowrap"
+                              onClick={() => void toggleVisibility(comment)}
+                            >
+                              {comment.isHidden ? (
+                                <IconEye data-icon="inline-start" />
+                              ) : (
+                                <IconEyeOff data-icon="inline-start" />
+                              )}
+                              {comment.isHidden
+                                ? "Exibir comentário"
+                                : "Ocultar comentário"}
+                            </DropdownMenuItem>
+                          </DropdownMenuGroup>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  ) : null}
+                  <p className="mt-0.5 text-base leading-6 whitespace-pre-wrap">
+                    {comment.text}
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-1">
+                    <ReactionButtons
+                      target="comment"
+                      id={comment.id}
+                      likesCount={comment.likesCount}
+                      dislikesCount={comment.dislikesCount}
+                      viewerReaction={comment.viewerReaction}
+                      onChange={(reaction) =>
+                        updateComment(comment.id, (current) => ({
+                          ...current,
+                          viewerReaction: reaction,
+                          likesCount:
+                            current.likesCount +
+                            (reaction === "like" ? 1 : 0) -
+                            (current.viewerReaction === "like" ? 1 : 0),
+                          dislikesCount:
+                            current.dislikesCount +
+                            (reaction === "dislike" ? 1 : 0) -
+                            (current.viewerReaction === "dislike" ? 1 : 0),
+                        }))
                       }
                     />
-                    <div className="flex shrink-0 flex-col gap-2">
-                      <Button
-                        type="submit"
-                        size="sm"
-                        disabled={isReplySaving || !replyText.trim()}
-                      >
-                        Responder
-                      </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => {
+                        setReplyTarget({ comment });
+                        setReplyError(null);
+                      }}
+                    >
+                      Responder
+                    </Button>
+                  </div>
+                  {comment.replies.length ? (
+                    <div className="mt-2 border-l border-border pl-4">
                       <Button
                         type="button"
-                        size="sm"
                         variant="ghost"
-                        disabled={isReplySaving}
-                        onClick={() => {
-                          setReplyTarget(null);
-                          setReplyText("");
-                        }}
+                        className="-ml-2 text-foreground"
+                        onClick={() => toggleReplies(comment.id)}
                       >
-                        Cancelar
+                        {comment.replies.length}{" "}
+                        {comment.replies.length === 1
+                          ? "resposta"
+                          : "respostas"}
+                        <IconChevronDown
+                          className={
+                            expandedReplies.has(comment.id)
+                              ? "rotate-180 transition-transform"
+                              : "transition-transform"
+                          }
+                        />
                       </Button>
-                      {replyError ? (
-                        <p className="max-w-48 text-xs text-destructive">
-                          {replyError}
-                        </p>
-                      ) : null}
                     </div>
-                  </form>
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+                  ) : null}
+                  {comment.replies.length && expandedReplies.has(comment.id) ? (
+                    <ul
+                      className="flex flex-col gap-4 border-l pl-4"
+                      aria-label={`Respostas a ${comment.authorName}`}
+                    >
+                      {comment.replies.map((reply) => (
+                        <li key={reply.id} className="flex gap-2">
+                          <Avatar className="size-7">
+                            <AvatarFallback>
+                              {reply.authorInitials}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold">
+                              @{reply.authorName}
+                              <span className="ml-2 font-normal text-muted-foreground">
+                                {reply.publishedLabel}
+                              </span>
+                            </p>
+                            <p className="mt-0.5 text-sm leading-6 whitespace-pre-wrap">
+                              {reply.replyToAuthorName ? (
+                                <span className="font-medium text-primary">
+                                  @{reply.replyToAuthorName}{" "}
+                                </span>
+                              ) : null}
+                              {reply.text}
+                            </p>
+                            <div className="mt-3 flex items-center gap-1">
+                              <ReactionButtons
+                                target="reply"
+                                id={reply.id}
+                                likesCount={reply.likesCount}
+                                dislikesCount={reply.dislikesCount}
+                                viewerReaction={reply.viewerReaction}
+                                onChange={(reaction) =>
+                                  updateReply(
+                                    comment.id,
+                                    reply.id,
+                                    (current) => ({
+                                      ...current,
+                                      viewerReaction: reaction,
+                                      likesCount:
+                                        current.likesCount +
+                                        (reaction === "like" ? 1 : 0) -
+                                        (current.viewerReaction === "like"
+                                          ? 1
+                                          : 0),
+                                      dislikesCount:
+                                        current.dislikesCount +
+                                        (reaction === "dislike" ? 1 : 0) -
+                                        (current.viewerReaction === "dislike"
+                                          ? 1
+                                          : 0),
+                                    }),
+                                  )
+                                }
+                              />
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  setReplyTarget({
+                                    comment,
+                                    parentReply: reply,
+                                  });
+                                  setReplyError(null);
+                                }}
+                              >
+                                Responder
+                              </Button>
+                            </div>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {replyTarget?.comment.id === comment.id ? (
+                    <form
+                      className="mt-3 flex gap-2"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void addReply();
+                      }}
+                    >
+                      <CommentTextArea
+                        value={replyText}
+                        maxLength={MAX_VIDEO_COMMENT_LENGTH}
+                        disabled={isReplySaving}
+                        onChange={(event) => setReplyText(event.target.value)}
+                        placeholder={
+                          replyTarget.parentReply
+                            ? `Responder a ${replyTarget.parentReply.authorName}`
+                            : "Escreva uma resposta"
+                        }
+                      />
+                      <div className="flex shrink-0 flex-col gap-2">
+                        <Button
+                          type="submit"
+                          size="sm"
+                          disabled={isReplySaving || !replyText.trim()}
+                        >
+                          Responder
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          disabled={isReplySaving}
+                          onClick={() => {
+                            setReplyTarget(null);
+                            setReplyText("");
+                          }}
+                        >
+                          Cancelar
+                        </Button>
+                        {replyError ? (
+                          <p className="max-w-48 text-xs text-destructive">
+                            {replyError}
+                          </p>
+                        ) : null}
+                      </div>
+                    </form>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
-      {nextCursor || isLoadingMore || loadMoreError ? (
-        <div ref={loadMoreRef} className="min-h-8">
-          {isLoadingMore ? <CommentSkeletons /> : null}
-          {loadMoreError ? (
-            <div className="flex justify-center">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => void loadMoreComments()}
-              >
-                Tentar carregar novamente
-              </Button>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
+        {nextCursor || isLoadingMore || loadMoreError ? (
+          <div ref={loadMoreRef} className="min-h-8">
+            {isLoadingMore ? <CommentSkeletons /> : null}
+            {loadMoreError ? (
+              <div className="flex justify-center">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => void loadMoreComments()}
+                >
+                  Tentar carregar novamente
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }
