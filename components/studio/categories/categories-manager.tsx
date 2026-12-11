@@ -77,7 +77,7 @@ export function CategoriesManager({
         actions={<CreateCategoryDialog action={createCategoryAction} />}
       />
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <StudioSummaryCard label="Categorias" value={categories.length} />
         <StudioSummaryCard label="Subcategorias" value={subcategoriesCount} />
       </div>
@@ -115,15 +115,15 @@ function CreateCategoryDialog({ action }: { action: CategoryAction }) {
     <Dialog>
       <DialogTrigger
         render={
-          <Button className="self-start">
+          <Button className="h-11 w-full sm:h-8 sm:w-auto">
             <IconPlus data-icon="inline-start" aria-hidden="true" />
             Nova categoria
           </Button>
         }
       />
-      <DialogContent>
-        <form action={action}>
-          <DialogHeader>
+      <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto max-sm:[&_[data-slot=input]]:h-11 max-sm:[&_[data-slot=dialog-close]]:size-11">
+        <form action={action} className="flex min-w-0 flex-col gap-4">
+          <DialogHeader className="pr-10">
             <DialogTitle>Nova categoria</DialogTitle>
             <DialogDescription>
               A categoria agrupa subcategorias; o vídeo será vinculado nas
@@ -166,7 +166,7 @@ function CreateCategoryDialog({ action }: { action: CategoryAction }) {
             </Field>
           </FieldGroup>
           <DialogFooter>
-            <Button type="submit">
+            <Button type="submit" className="h-11 sm:h-8">
               <IconPlus data-icon="inline-start" aria-hidden="true" />
               Criar categoria
             </Button>
@@ -213,26 +213,29 @@ function CategoryCard({
   );
 
   return (
-    <Card className="h-148">
-      <CardHeader className="gap-3">
-        <div className="min-w-0">
-          <div className="flex min-w-0 items-center gap-2">
-            <CardTitle className="truncate font-semibold uppercase">
+    <Card className="min-w-0 lg:min-h-148">
+      <CardHeader className="flex flex-col gap-3">
+        <div className="min-w-0 w-full">
+          <div className="flex min-w-0 items-start justify-between gap-2">
+            <CardTitle className="min-w-0 [overflow-wrap:anywhere] font-semibold uppercase">
               {category.name}
             </CardTitle>
             <Badge variant={category.isActive ? "secondary" : "outline"}>
               {category.isActive ? "Ativa" : "Inativa"}
             </Badge>
           </div>
-          <CardDescription className="truncate">
+          <CardDescription className="line-clamp-2 [overflow-wrap:anywhere]">
             {category.description ?? category.slug}
           </CardDescription>
         </div>
-        <CardAction className="flex items-center gap-2">
+        <CardAction className="grid w-full grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap sm:justify-end">
           <Link
             href={`/studio/categorias/${category.id}`}
-            className={buttonVariants({ variant: "outline" })}
-            aria-label={`Editar categoria ${category.name}`}
+            className={cn(
+              buttonVariants({ variant: "outline" }),
+              "h-11 min-w-0 sm:h-8",
+            )}
+            aria-label={`Visualizar categoria ${category.name}`}
           >
             <IconEye data-icon="inline-start" aria-hidden="true" />
             Visualizar
@@ -251,7 +254,7 @@ function CategoryCard({
               <p className="text-base font-semibold">
                 {numberFormatter.format(category.subcategories.length)}
               </p>
-              <p className="truncate text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 subcategorias
               </p>
             </div>
@@ -261,7 +264,7 @@ function CategoryCard({
               <p className="text-base font-semibold">
                 {numberFormatter.format(videosCount)}
               </p>
-              <p className="truncate text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 vídeos vinculados
               </p>
             </div>
@@ -273,7 +276,7 @@ function CategoryCard({
         </div>
 
         <section
-          className="h-[17.5rem] shrink-0 overflow-hidden"
+          className="shrink-0 lg:min-h-[17.5rem]"
           aria-label="Subcategorias"
         >
           <div
@@ -292,10 +295,10 @@ function CategoryCard({
                   className="flex min-h-12 min-w-0 items-center gap-3 rounded-lg bg-muted/50 px-3 py-2"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">
+                    <p className="[overflow-wrap:anywhere] text-sm font-medium">
                       {subcategory.name}
                     </p>
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className="[overflow-wrap:anywhere] text-xs text-muted-foreground">
                       {subcategory.slug}
                     </p>
                   </div>
@@ -306,7 +309,7 @@ function CategoryCard({
                 </div>
               ))
             ) : (
-              <div className="flex h-full items-center justify-center rounded-lg bg-muted/50 px-4 text-center text-sm text-muted-foreground">
+              <div className="flex min-h-24 items-center justify-center rounded-lg bg-muted/50 px-4 text-center text-sm text-muted-foreground lg:min-h-[17.5rem]">
                 Esta categoria ainda não tem subcategorias.
               </div>
             )}
@@ -314,39 +317,43 @@ function CategoryCard({
         </section>
       </CardContent>
 
-      <CardFooter className="min-h-14 justify-between gap-3">
-        <span className="text-xs text-muted-foreground">
-          Página {page + 1} de {pageCount}
-        </span>
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            disabled={page === 0}
-            onClick={() => {
-              setDirection("previous");
-              setPage((current) => Math.max(0, current - 1));
-            }}
-          >
-            <IconChevronLeft aria-hidden="true" />
-            <span className="sr-only">Página anterior</span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            disabled={page >= pageCount - 1}
-            onClick={() => {
-              setDirection("next");
-              setPage((current) => Math.min(pageCount - 1, current + 1));
-            }}
-          >
-            <IconChevronRight aria-hidden="true" />
-            <span className="sr-only">Próxima página</span>
-          </Button>
-        </div>
-      </CardFooter>
+      {pageCount > 1 ? (
+        <CardFooter className="min-h-14 justify-between gap-3">
+          <span className="text-xs text-muted-foreground">
+            Página {page + 1} de {pageCount}
+          </span>
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              className="size-11 sm:size-7"
+              disabled={page === 0}
+              onClick={() => {
+                setDirection("previous");
+                setPage((current) => Math.max(0, current - 1));
+              }}
+            >
+              <IconChevronLeft aria-hidden="true" />
+              <span className="sr-only">Página anterior</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              className="size-11 sm:size-7"
+              disabled={page >= pageCount - 1}
+              onClick={() => {
+                setDirection("next");
+                setPage((current) => Math.min(pageCount - 1, current + 1));
+              }}
+            >
+              <IconChevronRight aria-hidden="true" />
+              <span className="sr-only">Próxima página</span>
+            </Button>
+          </div>
+        </CardFooter>
+      ) : null}
     </Card>
   );
 }
@@ -362,16 +369,16 @@ function CreateSubcategoryDialog({
     <Dialog>
       <DialogTrigger
         render={
-          <Button size="sm">
+          <Button className="h-11 min-w-0 sm:h-8">
             <IconPlus data-icon="inline-start" aria-hidden="true" />
             Subcategoria
           </Button>
         }
       />
-      <DialogContent>
-        <form action={action}>
+      <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto max-sm:[&_[data-slot=input]]:h-11 max-sm:[&_[data-slot=dialog-close]]:size-11">
+        <form action={action} className="flex min-w-0 flex-col gap-4">
           <input type="hidden" name="categoryId" value={category.id} />
-          <DialogHeader>
+          <DialogHeader className="pr-10">
             <DialogTitle>Nova subcategoria</DialogTitle>
             <DialogDescription>
               Criar subcategoria em {category.name}.
@@ -415,7 +422,7 @@ function CreateSubcategoryDialog({
             </div>
           </FieldGroup>
           <DialogFooter>
-            <Button type="submit">
+            <Button type="submit" className="h-11 sm:h-8">
               <IconPlus data-icon="inline-start" aria-hidden="true" />
               Criar subcategoria
             </Button>
