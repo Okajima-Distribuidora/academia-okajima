@@ -4,21 +4,27 @@ import { notFound } from "next/navigation";
 
 import { CategoryOverview } from "@/components/studio/categories/category-overview";
 import { requireStudioUser } from "@/lib/auth/session";
-import { moveStudioVideoSubcategory } from "@/lib/studio/content/categories";
 import {
   getStudioCategory,
   updateStudioCategory,
   updateStudioSubcategory,
 } from "@/lib/studio/categories";
-import { listStudioCategoryVideos } from "@/lib/studio/categories/videos";
 import { listStudioCategoryFiles } from "@/lib/studio/categories/files";
 import type {
   StudioFileSubcategoryMove,
-  StudioVideoSubcategoryMove,
   StudioVideoSubcategoryMoveResult,
 } from "@/lib/studio/categories/move-contract";
-import { getStudioCategoryStats } from "@/lib/studio/stats";
 import { moveStudioFileSubcategory } from "@/lib/studio/categories/move-file";
+import {
+  saveStudioCategoryVideoLayout,
+  VideoOrderError,
+} from "@/lib/studio/categories/order";
+import type {
+  StudioVideoLayout,
+  StudioVideoOrderResult,
+} from "@/lib/studio/categories/order-contract";
+import { listStudioCategoryVideos } from "@/lib/studio/categories/videos";
+import { getStudioCategoryStats } from "@/lib/studio/stats";
 
 export const metadata: Metadata = {
   title: "Dados da categoria | Academia Studio",
@@ -64,28 +70,6 @@ export default async function StudioCategoryPage({
     }
     return result;
   }
-  async function moveVideoAction(
-    move: StudioVideoSubcategoryMove,
-  ): Promise<StudioVideoSubcategoryMoveResult> {
-    "use server";
-
-    const user = await requireStudioUser();
-    try {
-      await moveStudioVideoSubcategory(id, move, Number(user.id));
-      revalidatePath(`/studio/categorias/${id}`);
-      revalidatePath("/studio/conteudo");
-      revalidatePath("/", "layout");
-      return { ok: true };
-    } catch (error) {
-      return {
-        ok: false,
-        message:
-          error instanceof Error
-            ? error.message
-            : "Não foi possível mover o vídeo.",
-      };
-    }
-  }
   async function moveFileAction(
     move: StudioFileSubcategoryMove,
   ): Promise<StudioVideoSubcategoryMoveResult> {
@@ -109,6 +93,26 @@ export default async function StudioCategoryPage({
       };
     }
   }
+  async function saveVideosAction(
+    input: StudioVideoLayout,
+  ): Promise<StudioVideoOrderResult> {
+    "use server";
+    const user = await requireStudioUser();
+    try {
+      await saveStudioCategoryVideoLayout(id, input, Number(user.id));
+      revalidatePath(`/studio/categorias/${id}`);
+      revalidatePath("/", "layout");
+      return { ok: true };
+    } catch (error) {
+      return {
+        ok: false,
+        message:
+          error instanceof VideoOrderError
+            ? error.message
+            : "Não foi possível salvar as alterações. Tente novamente.",
+      };
+    }
+  }
   return (
     <CategoryOverview
       category={category}
@@ -117,8 +121,8 @@ export default async function StudioCategoryPage({
       subcategories={subcategories}
       files={files}
       editSubcategoryAction={editSubcategoryAction}
-      moveVideoAction={moveVideoAction}
       moveFileAction={moveFileAction}
+      saveVideosAction={saveVideosAction}
     />
   );
 }

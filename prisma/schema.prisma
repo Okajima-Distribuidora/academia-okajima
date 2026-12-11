@@ -1236,12 +1236,14 @@ model academy_subcategories {
 model academy_video_subcategories {
   video_id       Int
   subcategory_id Int
+  sort_order     Int                  @default(2147483647)
   created_at     DateTime              @default(now()) @db.DateTime(0)
   subcategory    academy_subcategories @relation(fields: [subcategory_id], references: [id], onDelete: Cascade, map: "academy_video_subcategories_subcategory_fk")
   video          videos                @relation(fields: [video_id], references: [id], onDelete: Cascade, map: "academy_video_subcategories_video_fk")
 
   @@id([video_id, subcategory_id])
   @@index([subcategory_id], map: "academy_video_subcategories_subcategory_idx")
+  @@index([subcategory_id, sort_order, video_id], map: "academy_video_subcategories_order_idx")
 }
 
 model videos_transactions {

@@ -98,6 +98,7 @@ export interface AcademySubcategoriesTable {
 export interface AcademyVideoSubcategoriesTable {
   video_id: number;
   subcategory_id: number;
+  sort_order: Generated<number>;
   created_at: Date;
 }
 

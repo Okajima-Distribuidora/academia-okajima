@@ -19,7 +19,11 @@ export async function listStudioCategoryVideos(category: {
             upload_status: { notIn: ["deleted", "cancelled"] },
           },
         },
-        orderBy: [{ video: { time: "desc" } }, { video_id: "desc" }],
+        orderBy: [
+          { sort_order: "asc" },
+          { video: { time: "desc" } },
+          { video_id: "desc" },
+        ],
         select: {
           video: {
             select: {

@@ -560,6 +560,7 @@ async function listSubcategoryVideos(subcategory: HomeSubcategory) {
       "=",
       Number(subcategory.id),
     )
+    .orderBy("academy_video_subcategories.sort_order", "asc")
     .orderBy("videos.time", "desc")
     .orderBy("videos.id", "desc")
     .limit(10)

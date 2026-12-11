@@ -25,18 +25,21 @@ import {
 } from "@/components/ui/card";
 import { ChartContainer } from "@/components/ui/chart";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { listStudioCategoryFiles } from "@/lib/studio/categories/files";
+import type {
+  StudioFileSubcategoryMove,
+  StudioVideoSubcategoryMoveResult,
+} from "@/lib/studio/categories/move-contract";
+import type {
+  StudioVideoLayout,
+  StudioVideoOrderResult,
+} from "@/lib/studio/categories/order-contract";
 import type {
   CategoryEditState,
   StudioCategoryDetails,
   StudioCategoryStats,
 } from "@/lib/studio/categories/types";
 import type { listStudioCategoryVideos } from "@/lib/studio/categories/videos";
-import type { listStudioCategoryFiles } from "@/lib/studio/categories/files";
-import type {
-  StudioFileSubcategoryMove,
-  StudioVideoSubcategoryMove,
-  StudioVideoSubcategoryMoveResult,
-} from "@/lib/studio/categories/move-contract";
 import { cn } from "@/lib/utils";
 import { CategorySubcategories } from "./category-subcategories";
 import { EditCategoryDialog } from "./edit-category-dialog";
@@ -60,18 +63,18 @@ export function CategoryOverview({
   subcategories,
   files,
   editSubcategoryAction,
-  moveVideoAction,
   moveFileAction,
+  saveVideosAction,
 }: {
   category: StudioCategoryDetails;
   stats: StudioCategoryStats;
   editCategoryAction: (formData: FormData) => Promise<CategoryEditState>;
   subcategories: Awaited<ReturnType<typeof listStudioCategoryVideos>>;
   files: Awaited<ReturnType<typeof listStudioCategoryFiles>>;
+  saveVideosAction: (
+    input: StudioVideoLayout,
+  ) => Promise<StudioVideoOrderResult>;
   editSubcategoryAction: (formData: FormData) => Promise<CategoryEditState>;
-  moveVideoAction: (
-    move: StudioVideoSubcategoryMove,
-  ) => Promise<StudioVideoSubcategoryMoveResult>;
   moveFileAction: (
     move: StudioFileSubcategoryMove,
   ) => Promise<StudioVideoSubcategoryMoveResult>;
@@ -277,8 +280,8 @@ export function CategoryOverview({
         files={files}
         categorySlug={category.slug}
         editSubcategoryAction={editSubcategoryAction}
-        moveVideoAction={moveVideoAction}
         moveFileAction={moveFileAction}
+        saveVideosAction={saveVideosAction}
         moveType={moveType}
         onMoveTypeChange={setMoveType}
       />
