@@ -10,14 +10,18 @@ function fixture(
     available?: number[];
     isShort?: number;
     failInsert?: boolean;
+    otherVideoLinks?: number[];
+    failStatusUpdate?: boolean;
   } = {},
 ) {
   let persisted = new Set(options.links ?? [1, 3]);
+  let statuses = new Map((options.available ?? [1, 2, 3]).map((id) => [id, 1]));
   const events: Array<{ action: string }> = [];
   const db = {
     transaction: () => ({
       execute: async (run: (trx: unknown) => Promise<unknown>) => {
         const working = new Set(persisted);
+        const workingStatuses = new Map(statuses);
         const pendingEvents: Array<{ action: string }> = [];
         const trx = {
           selectFrom(table: string) {
@@ -37,9 +41,19 @@ function fixture(
                 return query;
               },
               async executeTakeFirst() {
-                return table === "videos"
-                  ? { id: 10, is_short: options.isShort ?? 0 }
-                  : undefined;
+                if (table === "videos")
+                  return { id: 10, is_short: options.isShort ?? 0 };
+                if (table === "academy_video_subcategories") {
+                  const subcategoryId = filters.find(
+                    (filter) =>
+                      filter[0] === "subcategory_id" && filter[1] === "=",
+                  )?.[2] as number;
+                  return working.has(subcategoryId) ||
+                    options.otherVideoLinks?.includes(subcategoryId)
+                    ? { video_id: 11 }
+                    : undefined;
+                }
+                return undefined;
               },
               async execute() {
                 if (table === "academy_subcategories") {
@@ -96,9 +110,32 @@ function fixture(
             };
             return query;
           },
+          updateTable(table: string) {
+            const filters: unknown[][] = [];
+            const query = {
+              set() {
+                return query;
+              },
+              where(...args: unknown[]) {
+                filters.push(args);
+                return query;
+              },
+              async execute() {
+                if (table !== "academy_subcategories") return;
+                if (options.failStatusUpdate)
+                  throw new Error("Status update failed");
+                const id = filters.find(
+                  (filter) => filter[0] === "id",
+                )?.[2] as number;
+                workingStatuses.set(id, 0);
+              },
+            };
+            return query;
+          },
         };
         const result = await run(trx);
         persisted = working;
+        statuses = workingStatuses;
         events.push(...pendingEvents);
         return result;
       },
@@ -107,6 +144,7 @@ function fixture(
   return {
     db,
     links: () => [...persisted].sort(),
+    isActive: (id: number) => statuses.get(id),
     events,
   };
 }
@@ -124,6 +162,8 @@ test("moves one link without changing other categories and retries idempotently"
     changed: true,
   });
   assert.deepEqual(data.links(), [2, 3]);
+  assert.equal(data.isActive(1), 0);
+  assert.equal(data.isActive(2), 1);
   assert.deepEqual(
     data.events.map((event) => event.action),
     ["categories:move"],
@@ -132,6 +172,7 @@ test("moves one link without changing other categories and retries idempotently"
     changed: false,
   });
   assert.deepEqual(data.links(), [2, 3]);
+  assert.equal(data.isActive(1), 0);
   assert.equal(data.events.length, 1);
 });
 
@@ -141,6 +182,14 @@ test("removes the source when the destination was already linked", async () => {
     changed: true,
   });
   assert.deepEqual(data.links(), [2, 3]);
+  assert.equal(data.isActive(1), 0);
+});
+
+test("keeps the source active while another video or Short is linked", async () => {
+  const data = fixture({ otherVideoLinks: [1] });
+  await moveStudioVideoSubcategory(6, move, 7, data.db);
+  assert.deepEqual(data.links(), [2, 3]);
+  assert.equal(data.isActive(1), 1);
 });
 
 test("rejects stale, cross-category and wrong-content moves", async () => {
@@ -168,5 +217,17 @@ test("failed insertion rolls back the move and leaves it retryable", async () =>
     /Insert failed/,
   );
   assert.deepEqual(data.links(), [1, 3]);
+  assert.deepEqual(data.events, []);
+  assert.equal(data.isActive(1), 1);
+});
+
+test("failed automatic deactivation rolls back the link move", async () => {
+  const data = fixture({ failStatusUpdate: true });
+  await assert.rejects(
+    moveStudioVideoSubcategory(6, move, 7, data.db),
+    /Status update failed/,
+  );
+  assert.deepEqual(data.links(), [1, 3]);
+  assert.equal(data.isActive(1), 1);
   assert.deepEqual(data.events, []);
 });

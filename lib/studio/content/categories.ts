@@ -121,6 +121,8 @@ export async function moveStudioVideoSubcategory(
       .select("id")
       .where("category_id", "=", categoryId)
       .where("id", "in", [move.sourceId, move.destinationId])
+      .orderBy("id", "asc")
+      .forUpdate()
       .execute();
     if (subcategories.length !== 2) {
       throw new Error("As subcategorias precisam pertencer à categoria atual.");
@@ -161,6 +163,19 @@ export async function moveStudioVideoSubcategory(
       .where("video_id", "=", video.id)
       .where("subcategory_id", "=", move.sourceId)
       .execute();
+    const remainingVideo = await trx
+      .selectFrom("academy_video_subcategories")
+      .select("video_id")
+      .where("subcategory_id", "=", move.sourceId)
+      .executeTakeFirst();
+    if (!remainingVideo) {
+      await trx
+        .updateTable("academy_subcategories")
+        .set({ is_active: 0, updated_at: new Date() })
+        .where("id", "=", move.sourceId)
+        .where("is_active", "=", 1)
+        .execute();
+    }
     await auditVideoChange(trx, video.id, actorId, "categories:move", before);
     return { changed: true };
   });

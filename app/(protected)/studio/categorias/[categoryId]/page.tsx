@@ -11,11 +11,14 @@ import {
   updateStudioSubcategory,
 } from "@/lib/studio/categories";
 import { listStudioCategoryVideos } from "@/lib/studio/categories/videos";
+import { listStudioCategoryFiles } from "@/lib/studio/categories/files";
 import type {
+  StudioFileSubcategoryMove,
   StudioVideoSubcategoryMove,
   StudioVideoSubcategoryMoveResult,
 } from "@/lib/studio/categories/move-contract";
 import { getStudioCategoryStats } from "@/lib/studio/stats";
+import { moveStudioFileSubcategory } from "@/lib/studio/categories/move-file";
 
 export const metadata: Metadata = {
   title: "Dados da categoria | Academia Studio",
@@ -32,9 +35,10 @@ export default async function StudioCategoryPage({
   const id = Number(categoryId);
   const category = await getStudioCategory(id);
   if (!category) notFound();
-  const [stats, subcategories] = await Promise.all([
+  const [stats, subcategories, files] = await Promise.all([
     getStudioCategoryStats(id),
     listStudioCategoryVideos(category),
+    listStudioCategoryFiles(id),
   ]);
   async function editCategoryAction(formData: FormData) {
     "use server";
@@ -82,14 +86,39 @@ export default async function StudioCategoryPage({
       };
     }
   }
+  async function moveFileAction(
+    move: StudioFileSubcategoryMove,
+  ): Promise<StudioVideoSubcategoryMoveResult> {
+    "use server";
+
+    const user = await requireStudioUser();
+    try {
+      await moveStudioFileSubcategory(id, move, Number(user.id));
+      revalidatePath(`/studio/categorias/${id}`);
+      revalidatePath("/studio/biblioteca");
+      revalidatePath("/biblioteca");
+      revalidatePath("/", "layout");
+      return { ok: true };
+    } catch (error) {
+      return {
+        ok: false,
+        message:
+          error instanceof Error
+            ? error.message
+            : "Não foi possível mover o arquivo.",
+      };
+    }
+  }
   return (
     <CategoryOverview
       category={category}
       stats={stats}
       editCategoryAction={editCategoryAction}
       subcategories={subcategories}
+      files={files}
       editSubcategoryAction={editSubcategoryAction}
       moveVideoAction={moveVideoAction}
+      moveFileAction={moveFileAction}
     />
   );
 }

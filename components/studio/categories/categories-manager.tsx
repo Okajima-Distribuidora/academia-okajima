@@ -5,7 +5,6 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconEye,
-  IconPencil,
   IconPlus,
 } from "@tabler/icons-react";
 import Link from "next/link";
@@ -214,7 +213,7 @@ function CategoryCard({
   );
 
   return (
-    <Card className="h-[37rem]">
+    <Card className="h-148">
       <CardHeader className="gap-3">
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-2">

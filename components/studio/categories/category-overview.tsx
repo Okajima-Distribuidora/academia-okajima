@@ -31,7 +31,9 @@ import type {
   StudioCategoryStats,
 } from "@/lib/studio/categories/types";
 import type { listStudioCategoryVideos } from "@/lib/studio/categories/videos";
+import type { listStudioCategoryFiles } from "@/lib/studio/categories/files";
 import type {
+  StudioFileSubcategoryMove,
   StudioVideoSubcategoryMove,
   StudioVideoSubcategoryMoveResult,
 } from "@/lib/studio/categories/move-contract";
@@ -56,19 +58,27 @@ export function CategoryOverview({
   stats,
   editCategoryAction,
   subcategories,
+  files,
   editSubcategoryAction,
   moveVideoAction,
+  moveFileAction,
 }: {
   category: StudioCategoryDetails;
   stats: StudioCategoryStats;
   editCategoryAction: (formData: FormData) => Promise<CategoryEditState>;
   subcategories: Awaited<ReturnType<typeof listStudioCategoryVideos>>;
+  files: Awaited<ReturnType<typeof listStudioCategoryFiles>>;
   editSubcategoryAction: (formData: FormData) => Promise<CategoryEditState>;
   moveVideoAction: (
     move: StudioVideoSubcategoryMove,
   ) => Promise<StudioVideoSubcategoryMoveResult>;
+  moveFileAction: (
+    move: StudioFileSubcategoryMove,
+  ) => Promise<StudioVideoSubcategoryMoveResult>;
 }) {
-  const [moveType, setMoveType] = useState<"videos" | "shorts" | null>(null);
+  const [moveType, setMoveType] = useState<
+    "videos" | "shorts" | "files" | null
+  >(null);
   const metrics = [
     { label: "Visualizações", value: numberFormatter.format(stats.views) },
     {
@@ -264,9 +274,11 @@ export function CategoryOverview({
       </Tabs>
       <CategorySubcategories
         subcategories={subcategories}
+        files={files}
         categorySlug={category.slug}
         editSubcategoryAction={editSubcategoryAction}
         moveVideoAction={moveVideoAction}
+        moveFileAction={moveFileAction}
         moveType={moveType}
         onMoveTypeChange={setMoveType}
       />

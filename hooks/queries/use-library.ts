@@ -24,6 +24,11 @@ import {
 import { apiRequest } from "@/lib/query/http";
 import { queryKeys } from "@/lib/query/keys";
 
+export function useInvalidateLibrary() {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: queryKeys.library.all });
+}
+
 export function libraryAssetUrl(
   id: number,
   kind: "cover" | "pdf" | "cover-candidate",

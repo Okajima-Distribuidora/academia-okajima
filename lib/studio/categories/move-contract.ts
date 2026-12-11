@@ -11,3 +11,9 @@ export type StudioVideoSubcategoryMoveResult = {
   ok: boolean;
   message?: string;
 };
+
+export type StudioFileSubcategoryMove = {
+  fileId: number;
+  sourceId: number;
+  destinationId: number;
+};

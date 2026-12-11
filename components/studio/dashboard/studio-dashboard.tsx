@@ -90,8 +90,8 @@ export function StudioDashboard({ stats }: { stats: StudioStats }) {
           <TabsTrigger value="overview">Visão geral</TabsTrigger>
           <TabsTrigger value="reach">Alcance</TabsTrigger>
           <TabsTrigger value="engagement">Engajamento</TabsTrigger>
-          <TabsTrigger value="retention">Retenção</TabsTrigger>
-          <TabsTrigger value="content">Conteúdo</TabsTrigger>
+            <TabsTrigger value="retention">Retenção</TabsTrigger>
+            <TabsTrigger value="content">Conteúdo</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="pt-4">
