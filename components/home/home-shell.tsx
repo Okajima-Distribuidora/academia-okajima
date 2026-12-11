@@ -59,7 +59,11 @@ function MenuToggle() {
       aria-expanded={expanded}
       onClick={toggleSidebar}
     >
-      <IconMenu2 aria-hidden="true" stroke={1.7} />
+      <IconMenu2
+        aria-hidden="true"
+        className="size-5 md:size-4"
+        stroke={1.7}
+      />
     </Button>
   );
 }
@@ -145,13 +149,17 @@ function HomeTopbar({
           type="button"
           variant="ghost"
           size="icon"
-          className="home-topbar-icon home-search-trigger size-8 rounded-full sm:size-9"
+          className="home-topbar-icon home-search-trigger size-11 rounded-full md:size-9"
           aria-label={searchOpen ? "Fechar pesquisa" : "Abrir pesquisa"}
           aria-controls="home-topbar-search"
           aria-expanded={searchOpen}
           onClick={() => setSearchOpen((open) => !open)}
         >
-          <IconSearch aria-hidden="true" stroke={1.7} />
+          <IconSearch
+            aria-hidden="true"
+            className="size-5 md:size-4"
+            stroke={1.7}
+          />
         </Button>
         {isStudioAdmin && isStudio ? (
           <DropdownMenu>
@@ -159,7 +167,7 @@ function HomeTopbar({
               render={
                 <Button
                   variant="outline-transparent"
-                  className="home-studio-link size-8 rounded-full p-0 has-data-[icon=inline-start]:pl-0 has-data-[icon=inline-start]:pr-0 sm:h-9 sm:w-auto sm:gap-2 sm:px-3 sm:has-data-[icon=inline-start]:pl-2 sm:has-data-[icon=inline-start]:pr-3"
+                  className="home-studio-link size-11 rounded-full p-0 has-data-[icon=inline-start]:pl-0 has-data-[icon=inline-start]:pr-0 md:h-9 md:w-auto md:gap-2 md:px-3 md:has-data-[icon=inline-start]:pl-2 md:has-data-[icon=inline-start]:pr-3"
                 />
               }
               aria-label="Criar conteúdo"
@@ -168,8 +176,9 @@ function HomeTopbar({
                 data-icon="inline-start"
                 className="size-5"
                 aria-hidden="true"
+                stroke={1.7}
               />
-              <span className="hidden sm:inline">Criar</span>
+              <span className="hidden md:inline">Criar</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
@@ -202,7 +211,7 @@ function HomeTopbar({
             aria-current={pathname === "/studio" ? "page" : undefined}
             className={cn(
               buttonVariants({ variant: "outline-transparent" }),
-              "home-studio-link size-8 rounded-full p-0 sm:h-9 sm:w-auto sm:gap-2 sm:px-3",
+              "home-studio-link size-11 rounded-full p-0 md:h-9 md:w-auto md:gap-2 md:px-3",
               studioPressed && "is-pressing",
             )}
             onPointerDown={() => setStudioPressed(true)}
@@ -219,9 +228,9 @@ function HomeTopbar({
               width={22}
               height={22}
               loading="eager"
-              className="size-5 shrink-0 object-contain sm:size-5.5"
+              className="size-5 shrink-0 object-contain md:size-5.5"
             />
-            <span className="hidden sm:inline">Academia Studio</span>
+            <span className="hidden md:inline">Academia Studio</span>
           </Link>
         ) : null}
       </div>
