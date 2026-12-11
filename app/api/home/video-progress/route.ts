@@ -40,7 +40,12 @@ export async function POST(request: Request) {
     .where("approved", "=", 1)
     .where("upload_status", "=", "ready")
     .where("deleted_at", "is", null)
-    .where("is_short", "=", 0)
+    .where((eb) =>
+      eb.or([
+        eb("is_short", "=", 0),
+        eb.and([eb("is_short", "=", 1), eb("privacy", "=", 0)]),
+      ]),
+    )
     .executeTakeFirst();
   if (!video) {
     return Response.json({ message: "Vídeo não disponível." }, { status: 404 });

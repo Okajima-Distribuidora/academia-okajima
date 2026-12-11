@@ -169,7 +169,7 @@ export function VideoCarousel({
         <ul
           ref={trackRef}
           id={listId}
-          className="home-recent-track scroll-fade-x"
+          className="home-recent-track"
           aria-label={`Lista de vídeos: ${title}`}
         >
           {videos.map((video) => (
@@ -193,7 +193,8 @@ export function VideoCarousel({
           <Button
             type="button"
             variant="ghost"
-            className="home-recent-control home-recent-previous h-[11.475rem] w-10 sm:h-[9.45rem]"
+            size="icon"
+            className="home-featured-control home-recent-control home-recent-previous"
             aria-label={`Mostrar vídeos anteriores de ${title}`}
             aria-controls={listId}
             onClick={() => scrollByCard(-1)}
@@ -205,7 +206,8 @@ export function VideoCarousel({
           <Button
             type="button"
             variant="ghost"
-            className="home-recent-control home-recent-next h-[11.475rem] w-10 sm:h-[9.45rem]"
+            size="icon"
+            className="home-featured-control home-recent-control home-recent-next"
             aria-label={`Mostrar mais vídeos de ${title}`}
             aria-controls={listId}
             onClick={() => scrollByCard(1)}

@@ -69,11 +69,13 @@ const navigation = homeSections.map((section, index) => ({
 }));
 
 export function HomeSidebar({
+  onNavigateShorts,
   name,
   rca,
   categories,
   isStudioAdmin,
 }: {
+  onNavigateShorts: () => void;
   name: string;
   rca: string;
   categories: HomeCategoryNavigation[];
@@ -284,7 +286,17 @@ export function HomeSidebar({
     return (
       <SidebarMenuItem key={section.id}>
         <SidebarMenuButton
-          render={<Link href={homeSectionHref(section.id)} />}
+          render={
+            <Link
+              href={homeSectionHref(section.id)}
+              onNavigate={(event) => {
+                if (section.id === "shorts" && !selected) {
+                  event.preventDefault();
+                  onNavigateShorts();
+                }
+              }}
+            />
+          }
           tooltip={section.label}
           isActive={selected}
           aria-label={section.label}

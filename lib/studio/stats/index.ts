@@ -92,7 +92,6 @@ async function getStudioViewHistory(
     .where("videos.approved", "=", 1)
     .where("videos.upload_status", "=", "ready")
     .where("videos.deleted_at", "is", null)
-    .where("videos.is_short", "=", 0)
     .$if(categoryId !== undefined, (query) =>
       query.where("videos.id", "in", categoryVideoIds(categoryId as number)),
     )

@@ -1,17 +1,5 @@
 "use client";
 
-import { IconMenu2, IconSearch, IconVideoPlus } from "@tabler/icons-react";
-import { ArrowUpFromLine, SquarePen } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import {
-  type CSSProperties,
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
 import studioIcon from "@/app/icon.png";
 import { AdminSidebar } from "@/components/admin/layout/admin-sidebar";
 import { Brand } from "@/components/brand";
@@ -36,9 +24,23 @@ import type { HomeCategory, HomeCategoryNavigation } from "@/lib/home/catalog";
 import type { LibraryFolder } from "@/lib/library/contracts";
 import type { StudioCategory } from "@/lib/studio/categories/types";
 import { cn } from "@/lib/utils";
+import { IconMenu2, IconSearch, IconVideoPlus } from "@tabler/icons-react";
+import { ArrowUpFromLine, SquarePen } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { CategoryFilter } from "./category-filter";
 import { HomeSearch } from "./home-search";
 import { HomeSidebar } from "./home-sidebar";
+import { ShortsPageSkeleton } from "./shorts-loading";
 
 function MenuToggle() {
   const { open, openMobile, isMobile, toggleSidebar } = useSidebar();
@@ -247,6 +249,8 @@ export function HomeShell({
   isStudioAdmin: boolean;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [shortsPending, startShortsTransition] = useTransition();
   const isStudio = pathname.startsWith("/studio");
   const isAdmin = pathname.startsWith("/admin");
 
@@ -284,13 +288,18 @@ export function HomeShell({
                 />
               ) : (
                 <HomeSidebar
+                  onNavigateShorts={() => {
+                    startShortsTransition(() => router.push("/?secao=shorts"));
+                  }}
                   name={name}
                   rca={rca}
                   categories={categoryNavigation}
                   isStudioAdmin={isStudioAdmin}
                 />
               )}
-              <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+              <div className="flex min-w-0 flex-1 flex-col">
+                {shortsPending ? <ShortsPageSkeleton /> : children}
+              </div>
             </div>
           </SidebarProvider>
         </StudioSidebarStateProvider>

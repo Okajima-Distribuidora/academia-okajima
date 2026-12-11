@@ -9,7 +9,6 @@ import {
   IconPlayerPause,
   IconPlayerPlay,
   IconRosetteDiscountCheckFilled,
-  IconShare3,
   IconVolume,
   IconVolumeOff,
 } from "@tabler/icons-react";
@@ -40,12 +39,13 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { toast } from "@/components/ui/toast";
 import {
   nextShortIndex,
   type ShortDetails,
   type ShortVideo,
 } from "@/lib/home/shorts-contracts";
+import { trackShortMetrics } from "@/lib/home/shorts-metrics-client";
+import { ShortShareDialog } from "./short-share-dialog";
 import { ShortActionsSkeleton, ShortCaptionSkeleton } from "./shorts-loading";
 import { VideoComments } from "./video-comments";
 import { VideoReactions } from "./video-reactions";
@@ -172,35 +172,7 @@ function ShortStage({
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
   const [commentsOpen, setCommentsOpen] = useState(false);
-  const [sharing, setSharing] = useState(false);
-  async function shareVideo() {
-    if (sharing) return;
-    setSharing(true);
-    const url = new URL("/", window.location.origin);
-    url.searchParams.set("secao", "shorts");
-    url.searchParams.set("short", String(video.id));
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: video.title, url: url.toString() });
-      } else {
-        await navigator.clipboard.writeText(url.toString());
-        toast.add({
-          title: "Link copiado",
-          description: "Compartilhe este link para abrir o Short na academia.",
-        });
-      }
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) {
-        toast.add({
-          title: "Não foi possível compartilhar",
-          description: "Tente novamente.",
-          type: "error",
-        });
-      }
-    } finally {
-      setSharing(false);
-    }
-  }
+  const shareOpenRef = useRef(false);
   const [wideScreen, setWideScreen] = useState(false);
   useEffect(() => {
     const media = window.matchMedia("(min-width: 1200px)");
@@ -251,6 +223,7 @@ function ShortStage({
     let disposed = false;
     let instance: Player | null = null;
     let counted = false;
+    let stopMetrics: (() => void) | undefined;
     const timeout = window.setTimeout(() => {
       if (!disposed)
         setError("O vídeo demorou para carregar. Tente novamente.");
@@ -260,6 +233,7 @@ function ShortStage({
       if (disposed || !iframe.current) return;
       instance = new VimeoPlayer(iframe.current);
       player.current = instance;
+      stopMetrics = trackShortMetrics(instance, video.id);
       instance.on("play", () => {
         if (disposed) return;
         setPlaying(true);
@@ -302,6 +276,7 @@ function ShortStage({
         !disposed &&
         !document.hidden &&
         !commentsOpenRef.current &&
+        !shareOpenRef.current &&
         !moving.current
       )
         await instance.play().catch(() => undefined);
@@ -315,6 +290,7 @@ function ShortStage({
     document.addEventListener("visibilitychange", hide);
     return () => {
       disposed = true;
+      stopMetrics?.();
       window.clearTimeout(timeout);
       document.removeEventListener("visibilitychange", hide);
       player.current = null;
@@ -337,7 +313,13 @@ function ShortStage({
     const element = stage.current;
     if (!element) return;
     const wheel = (event: WheelEvent) => {
-      if (commentsOpen || event.ctrlKey || Math.abs(event.deltaY) < 25) return;
+      if (
+        commentsOpen ||
+        shareOpenRef.current ||
+        event.ctrlKey ||
+        Math.abs(event.deltaY) < 25
+      )
+        return;
       event.preventDefault();
       if (Date.now() - lastWheel.current < 650) return;
       lastWheel.current = Date.now();
@@ -629,20 +611,14 @@ function ShortStage({
               </div>
             </SheetContent>
           </Sheet>
-          <div className="shorts-action">
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon-lg"
-              className="shorts-action-button"
-              aria-label="Compartilhar Short"
-              disabled={sharing}
-              onClick={() => void shareVideo()}
-            >
-              <IconShare3 />
-            </Button>
-            <span className="shorts-action-label">Compartilhar</span>
-          </div>
+          <ShortShareDialog
+            videoId={video.id}
+            title={video.title}
+            onOpenChange={(open) => {
+              shareOpenRef.current = open;
+              if (open) void player.current?.pause().catch(() => undefined);
+            }}
+          />
         </motion.aside>
       </motion.div>
       <nav

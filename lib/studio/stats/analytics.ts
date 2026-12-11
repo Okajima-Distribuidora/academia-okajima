@@ -29,10 +29,7 @@ export async function getStudioAnalytics(
     scope = scope.where("video_id", "=", publicId);
     if (!(await scope.executeTakeFirst())) return null;
   } else {
-    scope = scope
-      .where("privacy", "=", 0)
-      .where("approved", "=", 1)
-      .where("is_short", "=", 0);
+    scope = scope.where("privacy", "=", 0).where("approved", "=", 1);
   }
   const views = db
     .selectFrom("views")

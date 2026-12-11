@@ -42,6 +42,8 @@ export function createVideoWatchTracker(videoId: number) {
         body: JSON.stringify({ action: "start", sessionId: startId, videoId }),
       });
       if (!response.ok) {
+        // The previous Short may still be closing its session during a swipe.
+        if (response.status === 409) retryAt = performance.now() + 1000;
         if (response.status === 410) startId = crypto.randomUUID();
         return;
       }

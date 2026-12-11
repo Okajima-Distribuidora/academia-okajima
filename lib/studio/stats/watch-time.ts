@@ -26,8 +26,7 @@ function scopedVideos(db: Kysely<Database>, scope: WatchScope) {
       .where("live_time", "=", 0)
       .where("approved", "=", 1)
       .where("upload_status", "=", "ready")
-      .where("deleted_at", "is", null)
-      .where("is_short", "=", 0);
+      .where("deleted_at", "is", null);
   if (scope.categoryId !== undefined || scope.subcategoryId !== undefined) {
     let links = db
       .selectFrom("academy_video_subcategories")

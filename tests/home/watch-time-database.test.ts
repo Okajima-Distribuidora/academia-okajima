@@ -6,6 +6,10 @@ import { createPool } from "mysql2";
 import { databaseConfig } from "../../lib/db/config";
 import type { Database } from "../../lib/db/types";
 import {
+  getCategoryProgressOverview,
+  saveVideoProgress,
+} from "../../lib/home/video-progress";
+import {
   checkpointWatchSession,
   startWatchSession,
 } from "../../lib/home/watch-time";
@@ -22,6 +26,11 @@ test("watch time MySQL: atomic accumulation, retry, concurrent sends, scopes, ex
       pool: createPool(databaseConfig(process.env.DATABASE_URL)),
     }),
   });
+  const shared = globalThis as typeof globalThis & {
+    academiaDb?: Kysely<Database>;
+  };
+  const previousDb = shared.academiaDb;
+  shared.academiaDb = db;
   try {
     // Single dedicated connection; every table used is TEMPORARY and shadows real data.
     const migration = await readFile(
@@ -180,7 +189,70 @@ test("watch time MySQL: atomic accumulation, retry, concurrent sends, scopes, ex
       ).watchedMs,
       0,
     );
+    await sql`INSERT INTO videos(id, is_short, privacy) VALUES (12,1,0),(13,1,1)`.execute(
+      db,
+    );
+    await assert.rejects(startWatchSession(2, 13, "private-short", db, now));
+    await startWatchSession(2, 12, "public-short", db, now);
+    const shortCheckpoint = {
+      sessionId: "public-short",
+      sequence: 1,
+      buckets: { [Date.parse("2026-09-21T02:00:00Z")]: 10000 },
+      close: true,
+    };
+    await checkpointWatchSession(2, shortCheckpoint, db, now + 10000);
+    const shortReport = await getWatchTimeReport(
+      { videoId: 12, publishedOnly: true },
+      "all",
+      db,
+    );
+    assert.equal(shortReport.watchedMs, 10000);
+    assert.equal(
+      (await getWatchTimeReport({ publishedOnly: true }, "all", db)).watchedMs,
+      80000,
+    );
+    const progressMigration = await readFile(
+      "prisma/migrations/20260914010000_add_academy_video_progress/migration.sql",
+      "utf8",
+    );
+    await sql
+      .raw(progressMigration.replace("CREATE TABLE", "CREATE TEMPORARY TABLE"))
+      .execute(db);
+    await sql`ALTER TABLE academy_subcategories ADD is_active INT DEFAULT 1`.execute(
+      db,
+    );
+    await sql`INSERT INTO academy_video_subcategories VALUES (12,103)`.execute(
+      db,
+    );
+    const completed = await saveVideoProgress({
+      userId: 2,
+      videoId: 12,
+      positionSeconds: 95,
+      durationSeconds: 100,
+    });
+    assert.ok(completed?.completedAt);
+    const repeat = await saveVideoProgress({
+      userId: 2,
+      videoId: 12,
+      positionSeconds: 0,
+      durationSeconds: 100,
+    });
+    assert.equal(
+      repeat?.completedAt?.getTime(),
+      completed.completedAt.getTime(),
+    );
+    const overview = await getCategoryProgressOverview({
+      userId: 2,
+      categoryId: 2,
+    });
+    assert.deepEqual(overview.category, {
+      totalLessons: 1,
+      completedLessons: 0,
+      percentage: 0,
+    });
+    assert.deepEqual(overview.subcategories[0].progress, overview.category);
   } finally {
+    shared.academiaDb = previousDb;
     await db.destroy();
   }
 });

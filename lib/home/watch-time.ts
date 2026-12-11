@@ -32,7 +32,12 @@ async function requirePlayable(db: Kysely<Database>, videoId: number) {
     .where("approved", "=", 1)
     .where("upload_status", "=", "ready")
     .where("deleted_at", "is", null)
-    .where("is_short", "=", 0)
+    .where((eb) =>
+      eb.or([
+        eb("is_short", "=", 0),
+        eb.and([eb("is_short", "=", 1), eb("privacy", "=", 0)]),
+      ]),
+    )
     .executeTakeFirst();
   if (!video) throw new WatchTimeError(404, "Vídeo não disponível.");
 }
