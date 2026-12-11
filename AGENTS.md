@@ -29,6 +29,14 @@ uma migração de Radix para Base UI no escopo do pedido.
 Se uma skill necessária estiver ausente ou ilegível,
 informe o problema; não prossiga como se tivesse consultado.
 
+## Estilos — Tailwind primeiro
+
+- Priorize utilitários Tailwind diretamente no `className` dos componentes para layout, espaçamento, tamanho, cores, bordas, estados e responsividade.
+- Reutilize variantes dos componentes existentes e tokens semânticos do tema. Use `cn()` para combinar classes; extraia combinações repetidas quando isso melhorar a leitura.
+- Reserve `app/globals.css` para a infraestrutura global do tema (tokens, base e regras globais necessárias) e estilizações complexas, como efeitos elaborados, animações ou seletores que não fiquem claros com utilitários.
+- Não crie classes globais nem CSS Modules para estilos simples que Tailwind já resolve no componente.
+- Faça a migração incremental, somente nos componentes solicitados. Remova apenas regras que deixaram de ser usadas, preservando estilos compartilhados e o comportamento existente.
+
 ## Ícones — preferência do projeto
 
 - Use prioritariamente [Tabler Icons](https://tabler.io/icons).
