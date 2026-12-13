@@ -20,10 +20,17 @@ import {
   sortableKeyboardCoordinates,
   useSortable,
 } from "@dnd-kit/sortable";
-import { IconGripVertical, IconTag, IconVideo } from "@tabler/icons-react";
+import {
+  IconArrowDown,
+  IconArrowsMove,
+  IconArrowUp,
+  IconGripVertical,
+  IconTag,
+  IconVideo,
+} from "@tabler/icons-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { startTransition, useCallback, useRef, useState } from "react";
+import { startTransition, useCallback, useId, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,10 +42,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { useInvalidateStudioContent } from "@/hooks/queries/use-studio-content";
-import { moveLayoutVideo } from "@/lib/studio/categories/layout-preview";
+import {
+  moveLayoutVideo,
+  moveLayoutVideoToPosition,
+} from "@/lib/studio/categories/layout-preview";
 import {
   type StudioVideoLayout,
   type StudioVideoOrderResult,
@@ -56,6 +71,13 @@ type Insertion = {
   index: number;
   anchorId?: number;
   side: "before" | "after";
+};
+
+type PositionMove = {
+  sourceId: number;
+  videoId: number;
+  destinationId: number;
+  position: number;
 };
 
 export function VideoLayoutEditor({
@@ -85,6 +107,7 @@ export function VideoLayoutEditor({
   const [announcement, setAnnouncement] = useState("");
   const [insertion, setInsertion] = useState<Insertion | null>(null);
   const [draggedVideo, setDraggedVideo] = useState<Video | null>(null);
+  const [positionMove, setPositionMove] = useState<PositionMove | null>(null);
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const busy = useRef(false);
   const router = useRouter();
@@ -103,6 +126,23 @@ export function VideoLayoutEditor({
     }))
     .filter((group) => !sameVideoOrder(group.expectedIds, group.videoIds));
   const label = type === "shorts" ? "Shorts" : "vídeos";
+
+  function moveToPosition(move: PositionMove) {
+    if (busy.current) return;
+    setPreview((current) =>
+      moveLayoutVideoToPosition(
+        current,
+        move.sourceId,
+        move.destinationId,
+        move.videoId,
+        move.position,
+      ),
+    );
+    setAnnouncement(
+      "Posição atualizada na prévia. Salve para aplicar as alterações.",
+    );
+    setError("");
+  }
 
   const detectCollision = useCallback<CollisionDetection>((args) => {
     pointer.current = args.pointerCoordinates;
@@ -244,17 +284,23 @@ export function VideoLayoutEditor({
 
   return (
     <div className="studio-category-subcategories flex min-w-0 flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 max-sm:sticky max-sm:top-15 max-sm:z-10 max-sm:border-b max-sm:bg-background max-sm:py-3">
         <p className="text-sm text-muted-foreground">
-          Arraste pela alça até o traço da posição desejada. Os vídeos só mudam
-          de lugar quando você soltar.
+          <span className="sm:hidden">
+            Use as setas para ordenar ou Mover para escolher a posição.
+          </span>
+          <span className="hidden sm:inline">
+            Arraste pela alça até o traço da posição desejada. Os vídeos só
+            mudam de lugar quando você soltar.
+          </span>
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-sm:w-full">
           <Button
             type="button"
             variant="outline"
             disabled={saving}
             onClick={onDone}
+            className="max-sm:h-11 max-sm:flex-1"
           >
             Cancelar
           </Button>
@@ -262,6 +308,7 @@ export function VideoLayoutEditor({
             type="button"
             disabled={!changes.length || saving}
             onClick={() => setConfirmOpen(true)}
+            className="max-sm:h-11 max-sm:flex-1"
           >
             Salvar
           </Button>
@@ -311,6 +358,22 @@ export function VideoLayoutEditor({
               insertion={
                 insertion?.subcategoryId === subcategory.id ? insertion : null
               }
+              onStep={(videoId, position) =>
+                moveToPosition({
+                  sourceId: subcategory.id,
+                  destinationId: subcategory.id,
+                  videoId,
+                  position,
+                })
+              }
+              onMove={(videoId, position) =>
+                setPositionMove({
+                  sourceId: subcategory.id,
+                  destinationId: subcategory.id,
+                  videoId,
+                  position,
+                })
+              }
             />
           ))}
         </div>
@@ -339,6 +402,16 @@ export function VideoLayoutEditor({
           )}
         </DragOverlay>
       </DndContext>
+      <VideoPositionDialog
+        value={positionMove}
+        subcategories={subcategories}
+        preview={preview}
+        onChange={setPositionMove}
+        onApply={(move) => {
+          moveToPosition(move);
+          setPositionMove(null);
+        }}
+      />
       <Dialog
         open={confirmOpen}
         onOpenChange={(open) => {
@@ -407,10 +480,16 @@ export function VideoLayoutEditor({
               variant="outline"
               disabled={saving}
               onClick={() => setConfirmOpen(false)}
+              className="max-sm:h-11"
             >
               Voltar
             </Button>
-            <Button type="button" disabled={saving} onClick={() => void save()}>
+            <Button
+              type="button"
+              disabled={saving}
+              onClick={() => void save()}
+              className="max-sm:h-11"
+            >
               {saving && <Spinner data-icon="inline-start" />}
               {saving ? "Salvando..." : "Confirmar alterações"}
             </Button>
@@ -428,6 +507,8 @@ function VideoGroup({
   saving,
   type,
   insertion,
+  onStep,
+  onMove,
 }: {
   subcategory: Subcategories[number];
   videos: Video[];
@@ -435,6 +516,8 @@ function VideoGroup({
   saving: boolean;
   type: "videos" | "shorts";
   insertion: Insertion | null;
+  onStep: (videoId: number, position: number) => void;
+  onMove: (videoId: number, position: number) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({
     id: `subcategory-${subcategory.id}`,
@@ -473,7 +556,7 @@ function VideoGroup({
         <div
           ref={setNodeRef}
           className={cn(
-            "relative grid min-h-36 min-w-0 gap-4 rounded-xl border border-dashed p-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4",
+            "relative grid min-h-24 min-w-0 gap-3 rounded-xl border border-dashed p-2 sm:min-h-36 sm:grid-cols-2 sm:gap-4 sm:p-4 xl:grid-cols-3 2xl:grid-cols-4",
             isOver
               ? "border-primary bg-primary/5"
               : "border-border bg-muted/20",
@@ -492,6 +575,9 @@ function VideoGroup({
                   insertion?.anchorId === video.id ? insertion.side : undefined
                 }
                 insertionIndex={insertion?.index}
+                last={index === videos.length - 1}
+                onStep={(direction) => onStep(video.id, index + direction)}
+                onMove={() => onMove(video.id, index)}
               />
             ))
           ) : (
@@ -518,6 +604,9 @@ function MovableVideo({
   saving,
   insertionSide,
   insertionIndex,
+  last,
+  onStep,
+  onMove,
 }: {
   video: Video;
   subcategoryId: number;
@@ -526,6 +615,9 @@ function MovableVideo({
   saving: boolean;
   insertionSide?: "before" | "after";
   insertionIndex?: number;
+  last: boolean;
+  onStep: (direction: -1 | 1) => void;
+  onMove: () => void;
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } =
     useSortable({
@@ -539,7 +631,7 @@ function MovableVideo({
       ref={setNodeRef}
       aria-label={`${video.title}, posição ${position}`}
       className={cn(
-        "relative min-w-0 rounded-lg border bg-card p-2 shadow-xs",
+        "relative min-w-0 rounded-lg border bg-card p-2 shadow-xs max-sm:grid max-sm:grid-cols-[5rem_minmax(0,1fr)] max-sm:gap-x-3 max-sm:gap-y-2",
         changed &&
           "border-move-card-border bg-move-card text-move-card-foreground",
         isDragging && "opacity-40",
@@ -554,7 +646,7 @@ function MovableVideo({
             src={video.thumbnailUrl}
             alt=""
             fill
-            sizes="(max-width: 639px) 100vw, (max-width: 1199px) 50vw, 25vw"
+            sizes="(max-width: 639px) 80px, (max-width: 1199px) 50vw, 25vw"
             className="object-cover"
           />
         ) : (
@@ -565,20 +657,22 @@ function MovableVideo({
         )}
         <Badge
           variant="default"
-          className="absolute top-2 left-2 tabular-nums"
+          className="absolute top-1 left-1 tabular-nums sm:top-2 sm:left-2"
           aria-label={`Posição ${position} na subcategoria`}
         >
           #{position}
         </Badge>
       </div>
-      <div className="flex min-w-0 items-start gap-2 pt-2">
-        <p className="min-w-0 flex-1 text-sm font-medium">{video.title}</p>
+      <div className="flex min-w-0 items-start gap-2 sm:pt-2">
+        <p className="min-w-0 flex-1 wrap-anywhere text-sm font-medium">
+          {video.title}
+        </p>
         <Button
           ref={setActivatorNodeRef}
           type="button"
           variant="ghost"
           size="icon"
-          className="touch-none cursor-grab active:cursor-grabbing"
+          className="hidden touch-none cursor-grab active:cursor-grabbing sm:inline-flex"
           {...attributes}
           {...listeners}
           aria-label={`Arrastar ${video.title}, posição ${position}`}
@@ -587,7 +681,162 @@ function MovableVideo({
           <IconGripVertical aria-hidden="true" />
         </Button>
       </div>
+      <div className="col-span-full flex items-center gap-2 sm:hidden">
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="size-11"
+          aria-label={`Subir ${video.title}`}
+          disabled={saving || position === 1}
+          onClick={() => onStep(-1)}
+        >
+          <IconArrowUp aria-hidden="true" />
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="size-11"
+          aria-label={`Descer ${video.title}`}
+          disabled={saving || last}
+          onClick={() => onStep(1)}
+        >
+          <IconArrowDown aria-hidden="true" />
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 flex-1"
+          aria-label={`Mover ${video.title}`}
+          disabled={saving}
+          onClick={onMove}
+        >
+          <IconArrowsMove data-icon="inline-start" aria-hidden="true" />
+          Mover
+        </Button>
+      </div>
     </article>
+  );
+}
+
+function VideoPositionDialog({
+  value,
+  subcategories,
+  preview,
+  onChange,
+  onApply,
+}: {
+  value: PositionMove | null;
+  subcategories: Subcategories;
+  preview: Record<number, Video[]>;
+  onChange: (value: PositionMove | null) => void;
+  onApply: (value: PositionMove) => void;
+}) {
+  const id = useId();
+  const video =
+    value && preview[value.sourceId]?.find((item) => item.id === value.videoId);
+  const destination = value
+    ? preview[value.destinationId].filter((item) => item.id !== value.videoId)
+    : [];
+  return (
+    <Dialog
+      open={!!value}
+      onOpenChange={(open) => {
+        if (!open) onChange(null);
+      }}
+    >
+      <DialogContent
+        data-lenis-prevent
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+      >
+        <DialogHeader>
+          <DialogTitle>Mover para outra posição</DialogTitle>
+          <DialogDescription className="wrap-anywhere">
+            {video?.title}
+          </DialogDescription>
+        </DialogHeader>
+        {value && (
+          <form
+            className="flex min-w-0 flex-col gap-6"
+            onSubmit={(event) => {
+              event.preventDefault();
+              onApply(value);
+            }}
+          >
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor={`${id}-group`}>Subcategoria</FieldLabel>
+                <NativeSelect
+                  id={`${id}-group`}
+                  className="w-full [&_select]:h-11 [&_select]:text-base"
+                  value={value.destinationId}
+                  onChange={(event) => {
+                    const destinationId = Number(event.target.value);
+                    onChange({
+                      ...value,
+                      destinationId,
+                      position: preview[destinationId].filter(
+                        (item) => item.id !== value.videoId,
+                      ).length,
+                    });
+                  }}
+                >
+                  {subcategories.map((group) => (
+                    <NativeSelectOption key={group.id} value={group.id}>
+                      {group.name}
+                      {!group.isActive ? " (inativa)" : ""}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor={`${id}-position`}>Posição</FieldLabel>
+                <NativeSelect
+                  id={`${id}-position`}
+                  className="w-full [&_select]:h-11 [&_select]:text-base"
+                  value={value.position}
+                  onChange={(event) =>
+                    onChange({ ...value, position: Number(event.target.value) })
+                  }
+                >
+                  {Array.from(
+                    { length: destination.length + 1 },
+                    (_, index) => (
+                      <NativeSelectOption key={index} value={index}>
+                        {index + 1}
+                        {index === 0
+                          ? " · Início"
+                          : index === destination.length
+                            ? " · Final"
+                            : ""}
+                      </NativeSelectOption>
+                    ),
+                  )}
+                </NativeSelect>
+              </Field>
+            </FieldGroup>
+            <p className="text-sm text-muted-foreground">
+              A mudança entra na prévia. Use Salvar para aplicar todas as
+              alterações.
+            </p>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                className="max-sm:h-11"
+                onClick={() => onChange(null)}
+              >
+                Cancelar
+              </Button>
+              <Button type="submit" className="max-sm:h-11">
+                Mover na prévia
+              </Button>
+            </DialogFooter>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
