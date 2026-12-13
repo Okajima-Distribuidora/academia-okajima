@@ -1,6 +1,6 @@
 import { IconUserPlus } from "@tabler/icons-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { UsersManager } from "@/components/admin/users/users-manager";
 import { StudioPageFrame } from "@/components/studio/layout/studio-page-frame";
 import { StudioPageHeader } from "@/components/studio/layout/studio-page-header";

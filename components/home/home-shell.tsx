@@ -27,8 +27,9 @@ import { cn } from "@/lib/utils";
 import { IconMenu2, IconSearch, IconVideoPlus } from "@tabler/icons-react";
 import { ArrowUpFromLine, SquarePen } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import Link from "@/components/navigation/app-link";
+import { usePathname } from "next/navigation";
+import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import {
   type CSSProperties,
   type ReactNode,

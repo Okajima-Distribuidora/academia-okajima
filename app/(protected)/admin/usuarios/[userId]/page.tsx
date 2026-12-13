@@ -1,6 +1,6 @@
 import { IconArrowLeft } from "@tabler/icons-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { notFound } from "next/navigation";
 import { UserCategoryProgressCharts } from "@/components/admin/users/user-category-progress-charts";
 import { UserDetailsForm } from "@/components/admin/users/user-details-form";

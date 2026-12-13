@@ -1,7 +1,7 @@
 "use client";
 
 import { IconLogout, IconSelector, IconShieldLock } from "@tabler/icons-react";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { signOut } from "next-auth/react";
 import { useState, useTransition } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";

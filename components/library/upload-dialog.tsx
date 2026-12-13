@@ -2,8 +2,9 @@
 import { IconFileTypePdf, IconX } from "@tabler/icons-react";
 import { ConfigProvider as AntConfigProvider, Input as AntInput } from "antd";
 import Image from "next/image";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import Link from "@/components/navigation/app-link";
+import { useSearchParams } from "next/navigation";
+import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import { type DragEvent, useEffect, useRef, useState } from "react";
 import { UploadDropAnimation } from "@/components/studio/uploads/upload-drop-animation";
 import {

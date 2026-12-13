@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "lenis/dist/lenis.css";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
+import { NavigationFeedbackProvider } from "@/components/navigation/navigation-feedback";
 import { AppQueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 
@@ -33,7 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-dvh flex-col">
         <Analytics />
         <AppQueryProvider>
-          <ThemeProvider>{children}</ThemeProvider>
+          <ThemeProvider><NavigationFeedbackProvider>{children}</NavigationFeedbackProvider></ThemeProvider>
         </AppQueryProvider>
       </body>
     </html>

@@ -6,7 +6,7 @@ import {
   IconCategory,
   IconX,
 } from "@tabler/icons-react";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Brand } from "@/components/brand";
 import { UserMenu } from "@/components/home/user-menu";

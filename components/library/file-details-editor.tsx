@@ -11,7 +11,7 @@ import {
   IconPhoto,
 } from "@tabler/icons-react";
 import { Input as AntInput, ConfigProvider } from "antd";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { useEffect, useRef, useState } from "react";
 import { StudioPageHeader } from "@/components/studio/layout/studio-page-header";
 import { Button } from "@/components/ui/button";

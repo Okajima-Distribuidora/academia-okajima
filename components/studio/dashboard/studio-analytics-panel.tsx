@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {

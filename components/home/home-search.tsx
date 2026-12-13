@@ -2,7 +2,8 @@
 
 import { IconSearch } from "@tabler/icons-react";
 import Image from "next/image";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import type { FormEvent, Ref } from "react";
 import { useEffect, useState } from "react";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";

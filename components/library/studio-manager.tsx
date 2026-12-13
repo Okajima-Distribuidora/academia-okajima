@@ -7,7 +7,7 @@ import {
   IconList,
 } from "@tabler/icons-react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { Fragment, useEffect, useState } from "react";
 import { StudioPageHeader } from "@/components/studio/layout/studio-page-header";
 import { StudioPagination } from "@/components/studio/layout/studio-pagination";

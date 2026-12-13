@@ -7,8 +7,8 @@ import {
   IconSearch,
 } from "@tabler/icons-react";
 import { Input as AntInput, AutoComplete, ConfigProvider } from "antd";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/navigation/app-link";
+import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import { useEffect, useId, useState, useTransition } from "react";
 import { StudioPagination } from "@/components/studio/layout/studio-pagination";
 import { Button } from "@/components/ui/button";

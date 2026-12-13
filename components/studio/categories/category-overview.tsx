@@ -1,7 +1,7 @@
 "use client";
 
 import { IconArrowLeft } from "@tabler/icons-react";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { useState } from "react";
 import {
   CartesianGrid,

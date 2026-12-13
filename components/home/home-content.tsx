@@ -5,7 +5,7 @@ import {
   IconVideo,
 } from "@tabler/icons-react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import {
   Empty,
   EmptyDescription,

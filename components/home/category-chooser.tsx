@@ -1,5 +1,5 @@
 import { IconArrowRight, IconCategory, IconVideo } from "@tabler/icons-react";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 
 import {
   Card,

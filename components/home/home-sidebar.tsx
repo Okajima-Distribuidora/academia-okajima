@@ -8,7 +8,7 @@ import {
   IconHome,
   IconX,
 } from "@tabler/icons-react";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { type SVGProps, useEffect, useState } from "react";
 import { Brand } from "@/components/brand";

@@ -4,7 +4,7 @@ import {
   IconDots,
 } from "@tabler/icons-react";
 import type { VariantProps } from "class-variance-authority";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import * as React from "react";
 
 import { buttonVariants } from "@/components/ui/button";

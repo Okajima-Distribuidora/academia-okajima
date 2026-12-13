@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { notFound } from "next/navigation";
 import { LibraryComments } from "@/components/library/comments";
 import { PdfReader } from "@/components/library/pdf-reader";

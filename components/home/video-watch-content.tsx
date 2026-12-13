@@ -1,8 +1,8 @@
 "use client";
 
 import { IconChartBar, IconPencil, IconVideo } from "@tabler/icons-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/navigation/app-link";
+import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import { useCallback, useEffect, useState, useTransition } from "react";
 
 import { RecentVideoCardContent } from "@/components/home/recent-video-card-content";
