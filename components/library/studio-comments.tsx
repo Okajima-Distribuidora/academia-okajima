@@ -1,6 +1,6 @@
 "use client";
 import { IconArrowLeft, IconMessageCircle, IconPin } from "@tabler/icons-react";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { StudioPageHeader } from "@/components/studio/layout/studio-page-header";

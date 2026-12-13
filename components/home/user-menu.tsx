@@ -1,7 +1,7 @@
 "use client";
 
 import { IconLogout, IconSelector, IconShieldLock } from "@tabler/icons-react";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { signOut } from "next-auth/react";
 import { useState, useTransition } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -136,7 +136,7 @@ export function UserMenu({
         <Button
           type="button"
           variant="ghost"
-          className="min-h-11 w-full justify-start gap-3 px-3"
+          className="min-h-11 w-full justify-start gap-3 px-3 text-destructive hover:bg-transparent! hover:text-destructive"
           disabled={pending}
           onClick={logout}
         >

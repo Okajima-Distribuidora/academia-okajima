@@ -2,7 +2,9 @@
 
 import { IconSearch } from "@tabler/icons-react";
 import Image from "next/image";
-import { useRouter, useSearchParams } from "next/navigation";
+import Link from "@/components/navigation/app-link";
+import { useSearchParams } from "next/navigation";
+import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import type { FormEvent, Ref } from "react";
 import { useEffect, useState } from "react";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -13,6 +15,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { normalizeHomeSearch } from "@/lib/home/navigation";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface HomeSearchResult {
   id: number;
@@ -21,9 +24,19 @@ interface HomeSearchResult {
   thumbnailUrl: string | null;
 }
 
-function SearchResultOption({ result }: { result: HomeSearchResult }) {
+function SearchResultOption({
+  result,
+  onNavigate,
+}: {
+  result: HomeSearchResult;
+  onNavigate?: () => void;
+}) {
   return (
-    <a href={result.href} className="home-search-option">
+    <Link
+      href={result.href}
+      onNavigate={onNavigate}
+      className="home-search-option"
+    >
       <span className="home-search-option-thumbnail">
         {result.thumbnailUrl ? (
           <Image
@@ -39,7 +52,7 @@ function SearchResultOption({ result }: { result: HomeSearchResult }) {
         )}
       </span>
       <span className="home-search-option-title">{result.title}</span>
-    </a>
+    </Link>
   );
 }
 
@@ -55,7 +68,10 @@ export function HomeSearch({
   const query = normalizeHomeSearch(params.get("q"));
   const [value, setValue] = useState(query);
   const [results, setResults] = useState<HomeSearchResult[]>([]);
+  const [settledQuery, setSettledQuery] = useState("");
   const normalizedValue = normalizeHomeSearch(value);
+  const loading =
+    normalizedValue.length >= 2 && settledQuery !== normalizedValue;
 
   useEffect(() => {
     if (normalizedValue.length < 2) return;
@@ -77,9 +93,12 @@ export function HomeSearch({
         const data = (await response.json()) as {
           results?: HomeSearchResult[];
         };
+        if (controller.signal.aborted) return;
         setResults(Array.isArray(data.results) ? data.results.slice(0, 7) : []);
       } catch {
         if (!controller.signal.aborted) setResults([]);
+      } finally {
+        if (!controller.signal.aborted) setSettledQuery(normalizedValue);
       }
     }, 180);
 
@@ -101,6 +120,7 @@ export function HomeSearch({
   function handleSearchChange(nextValue: string) {
     setValue(nextValue);
     setResults([]);
+    setSettledQuery("");
   }
 
   return (
@@ -138,10 +158,30 @@ export function HomeSearch({
               </InputGroupButton>
             </InputGroupAddon>
           </InputGroup>
-          {results.length > 0 ? (
+          {loading ? (
+            <div
+              className="home-search-results"
+              role="status"
+              aria-label="Buscando vídeos"
+            >
+              <span className="sr-only">Buscando vídeos…</span>
+              <div aria-hidden="true" className="flex flex-col gap-3 p-3">
+                {[1, 2, 3].map((item) => (
+                  <div key={item} className="flex items-center gap-3">
+                    <Skeleton className="h-10 w-18 shrink-0" />
+                    <Skeleton className="h-4 w-3/4" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : results.length > 0 ? (
             <div className="home-search-results" aria-live="polite">
               {results.slice(0, 7).map((result) => (
-                <SearchResultOption key={result.id} result={result} />
+                <SearchResultOption
+                  key={result.id}
+                  result={result}
+                  onNavigate={onNavigate}
+                />
               ))}
             </div>
           ) : null}

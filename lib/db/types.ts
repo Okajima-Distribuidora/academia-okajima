@@ -1,4 +1,5 @@
 import type { Generated } from "kysely";
+import type { Theme } from "../theme/contracts";
 
 export interface UsersTable {
   id: Generated<number>;
@@ -7,6 +8,7 @@ export interface UsersTable {
   email: string;
   password: string | null;
   must_change_password: Generated<number>;
+  theme_preference: Generated<Theme>;
   first_name: Generated<string>;
   last_name: Generated<string>;
   avatar: Generated<string>;

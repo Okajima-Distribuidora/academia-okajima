@@ -1,5 +1,5 @@
 import { IconHome, IconVideoOff } from "@tabler/icons-react";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Empty,

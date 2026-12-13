@@ -1,37 +1,13 @@
 import "server-only";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
+
+export { libraryError } from "./api-error";
 export async function libraryApiUser(studio = false) {
   const user = await getCurrentUser();
   if (!user || user.mustChangePassword) throw new Error("Sessão inválida.");
   if (studio && !user.isStudioAdmin) throw new Error("Sem permissão.");
   return user;
-}
-export function libraryError(error: unknown) {
-  const message =
-    error instanceof z.ZodError
-      ? "Dados inválidos. Confira os campos."
-      : error instanceof Error
-        ? error.message
-        : "Não foi possível concluir a operação.";
-  const known =
-    error instanceof z.ZodError ||
-    !/prisma|database|sql|connect|constraint|supabase/i.test(message);
-  return Response.json(
-    {
-      message: known
-        ? message
-        : "Não foi possível concluir a operação. Tente novamente.",
-    },
-    {
-      status:
-        message === "Sessão inválida."
-          ? 401
-          : message === "Sem permissão."
-            ? 403
-            : 400,
-    },
-  );
 }
 const id = z.number().int().positive();
 const requestId = z.string().uuid();

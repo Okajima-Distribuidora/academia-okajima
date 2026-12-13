@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import {
   createContext,
   type Dispatch,

@@ -16,8 +16,8 @@ import {
 } from "@tabler/icons-react";
 import { ConfigProvider as AntConfigProvider, Input as AntInput } from "antd";
 import Image from "next/image";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/navigation/app-link";
+import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { VideoEditorSidebarState } from "@/components/studio/content/video-editor-sidebar-state";
 import { VideoThumbnailDialog } from "@/components/studio/content/video-thumbnail-dialog";

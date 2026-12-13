@@ -60,6 +60,9 @@ export function ProtectedContentLoading() {
   return (
     <main
       id="conteudo"
+      role="status"
+      aria-label="Carregando conteúdo"
+      aria-busy="true"
       className="flex min-w-0 flex-1 flex-col gap-8 p-5 sm:p-8 lg:px-10"
     >
       <section className="flex flex-col gap-4">

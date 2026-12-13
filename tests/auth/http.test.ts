@@ -91,7 +91,9 @@ test("HTTP local: Credentials, CSRF, sessão, expiração, adulteração, update
       "id",
       "isStudioAdmin",
       "name",
+      "themePreference",
     ]);
+    assert.ok(["light", "dark", "system"].includes(active.user.themePreference));
     const remaining = (Date.parse(active.expires) - Date.now()) / 1000;
     assert.ok(remaining <= SESSION_MAX_AGE && remaining > SESSION_MAX_AGE - 10);
     assert.equal((await request("/")).status, 200);

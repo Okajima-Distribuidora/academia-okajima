@@ -15,5 +15,10 @@ export function PdfReader(props: {
   studio?: boolean;
   version?: string;
 }) {
-  return <Reader {...props} />;
+  return (
+    <Reader
+      key={`${props.id}:${props.studio ? "studio" : "viewer"}:${props.version ?? "current"}`}
+      {...props}
+    />
+  );
 }

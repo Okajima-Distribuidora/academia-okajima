@@ -18,8 +18,8 @@ import {
   IconWorld,
 } from "@tabler/icons-react";
 import Image from "next/image";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/navigation/app-link";
+import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import { useRef, useState, useTransition } from "react";
 import { VideoWarningIcons } from "@/components/studio/content/video-warning-icons";
 import { StudioPageHeader } from "@/components/studio/layout/studio-page-header";

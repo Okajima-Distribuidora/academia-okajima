@@ -5,7 +5,7 @@ import {
   IconChevronRight,
   IconTag,
 } from "@tabler/icons-react";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import {
   type ComponentType,
   type ReactNode,

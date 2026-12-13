@@ -17,7 +17,7 @@ const themeOptions = [
 export function ThemeSelector({ compact = false }: { compact?: boolean }) {
   const labelId = useId();
   const { mounted, theme, setTheme } = useAcademiaTheme();
-  const selectedTheme = mounted ? theme : "system";
+  const selectedTheme = theme;
   const selectedOption =
     themeOptions.find((option) => option.value === selectedTheme) ??
     themeOptions[2];
@@ -45,7 +45,7 @@ export function ThemeSelector({ compact = false }: { compact?: boolean }) {
           aria-labelledby={labelId}
           spacing={1}
           size="sm"
-          data-theme={mounted ? theme : undefined}
+          data-theme={theme}
           className="theme-selector-control relative isolate shrink-0 rounded-full bg-background p-0.5 ring-1 ring-border/60"
           disabled={!mounted}
           value={[selectedTheme]}

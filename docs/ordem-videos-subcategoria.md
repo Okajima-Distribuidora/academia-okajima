@@ -14,6 +14,37 @@ Há suporte a teclado: espaço pega/solta, setas movem e Escape cancela o arrast
 Cancelar descarta a prévia; Salvar abre o resumo para confirmar todas as alterações.
 A mesma interação está disponível em “Mover Shorts”, com ordem independente.
 
+## Edição no celular — 11/12/2026
+
+Em telas abaixo de 640 px, a edição usa lista compacta com miniatura de 80 px,
+título e comandos de toque com pelo menos 44×44 px. Subir/Descer alteram uma
+posição por vez; o primeiro e o último item bloqueiam os respectivos limites.
+A alça de arraste fica disponível na grade de desktop; no celular, o corpo da
+lista permanece livre para rolagem.
+
+Mover abre um diálogo com seletores nativos de subcategoria e posição final,
+incluindo início/fim e subcategoria vazia. Ao trocar a subcategoria, a sugestão
+é a última posição. O próprio vídeo é descontado das posições disponíveis,
+inclusive quando já possui vínculo com o destino, preservando a prevenção de
+duplicatas. Aplicar no diálogo modifica somente a prévia; Salvar continua
+abrindo o resumo antes da confirmação que já existia. Cancelar a edição
+descarta todas as mudanças locais. Vídeos e Shorts usam esse mesmo editor.
+
+A barra de Cancelar/Salvar permanece sob o cabeçalho durante a rolagem no
+celular. Os seletores têm fonte de 16 px para evitar zoom automático durante a
+escolha em navegadores móveis. Não foram alterados o endpoint, o contrato de
+salvamento, a transação, o controle de concorrência ou a auditoria.
+
+Implementação local na branch `matheus-dev`, sem publicação. Antes: oito testes
+existentes de prévia/movimentação aprovados. Depois: os mesmos oito e três casos
+novos de posição final aprovados (11 total), Biome e typecheck aprovados.
+Conferência no navegador autenticado local `/studio/categorias/8`: 390×844 com
+linhas de aproximadamente 115 px, alvos de 44 px, ordenação por seta, mudança de
+subcategoria/posição e barra visível após rolar; resumo em 320×740 sem overflow
+horizontal; desktop com oito alças e controles móveis ocultos. Mudanças da
+conferência descartadas e ordem original confirmada; nenhuma escrita de conteúdo
+real. Viewport restaurada. Toque em aparelho físico ainda não conferido.
+
 O campo `academy_video_subcategories.sort_order` pertence ao vínculo, permitindo
 que o mesmo vídeo tenha posições diferentes em subcategorias distintas. O valor
 padrão `2147483647` mantém a ordem legada por data decrescente e ID decrescente

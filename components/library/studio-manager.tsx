@@ -7,7 +7,7 @@ import {
   IconList,
 } from "@tabler/icons-react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { Fragment, useEffect, useState } from "react";
 import { StudioPageHeader } from "@/components/studio/layout/studio-page-header";
 import { StudioPagination } from "@/components/studio/layout/studio-pagination";
@@ -28,7 +28,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LibraryItemsSkeleton } from "@/components/loading/page-skeletons";
 import {
   Table,
   TableBody,
@@ -44,6 +44,7 @@ import {
   useStudioLibraryCatalog,
 } from "@/hooks/queries/use-library";
 import type { LibraryCatalog, LibraryFile } from "@/lib/library/contracts";
+import { libraryPublicationIssueLabels } from "@/lib/library/publication";
 import {
   type LibraryStudioFilters,
   type LibraryView,
@@ -73,10 +74,25 @@ function formatBytes(bytes: number) {
 }
 function Visibility({ file }: { file: LibraryFile }) {
   const value = libraryVisibility(file);
+  const pending =
+    value === "public" && (!file.active || !!file.publicationIssues?.length);
   return (
-    <Badge variant={value === "public" ? "default" : "secondary"}>
-      {visibilityOptions.find((option) => option.value === value)?.label}
-    </Badge>
+    <div className="flex flex-col items-start gap-1">
+      <Badge
+        variant={
+          pending ? "outline" : value === "public" ? "default" : "secondary"
+        }
+      >
+        {pending
+          ? "Publicação pendente"
+          : visibilityOptions.find((option) => option.value === value)?.label}
+      </Badge>
+      {pending && (
+        <span className="text-xs text-muted-foreground">
+          Não aparece na Biblioteca.
+        </span>
+      )}
+    </div>
   );
 }
 function ListVisibility({ file }: { file: LibraryFile }) {
@@ -187,6 +203,15 @@ function FileCards({ files, folders }: FileDisplayProps) {
               <p className="line-clamp-3 text-sm text-muted-foreground">
                 {file.description || "Sem descrição."}
               </p>
+              {file.privacy === "public" &&
+                !file.archived &&
+                !!file.publicationIssues?.length && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {file.publicationIssues
+                      .map((issue) => libraryPublicationIssueLabels[issue])
+                      .join(" ")}
+                  </p>
+                )}
             </CardContent>
             <CardFooter className="flex flex-wrap justify-between gap-2">
               <div className="flex flex-col gap-1">
@@ -358,7 +383,7 @@ export function LibraryStudioManager({
           <div className="flex flex-col gap-1">
             <h2 className="text-sm font-medium">Arquivos</h2>
             <span className="text-xs text-muted-foreground">
-              Lista dos arquivos publicados na biblioteca.
+              Todos os arquivos, incluindo pendências e arquivados.
             </span>
           </div>
           <ToggleGroup
@@ -389,15 +414,7 @@ export function LibraryStudioManager({
           </ToggleGroup>
         </div>
         {query.isPending ? (
-          <div
-            className="flex flex-col gap-4 p-5"
-            role="status"
-            aria-label="Carregando arquivos"
-          >
-            {[1, 2, 3, 4].map((n) => (
-              <Skeleton key={n} className="h-12 w-full" />
-            ))}
-          </div>
+          <LibraryItemsSkeleton mode={view} />
         ) : query.error ? (
           <Alert variant="destructive">
             <AlertDescription>

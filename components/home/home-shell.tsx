@@ -2,7 +2,7 @@
 
 import studioIcon from "@/app/icon.png";
 import { AdminSidebar } from "@/components/admin/layout/admin-sidebar";
-import { Brand } from "@/components/brand";
+import { AcademyWordmark } from "@/components/academy-wordmark";
 import { LibrarySidebar } from "@/components/library/sidebar";
 import { StudioSidebar } from "@/components/studio/layout/studio-sidebar";
 import { StudioSidebarStateProvider } from "@/components/studio/layout/studio-sidebar-context";
@@ -27,8 +27,9 @@ import { cn } from "@/lib/utils";
 import { IconMenu2, IconSearch, IconVideoPlus } from "@tabler/icons-react";
 import { ArrowUpFromLine, SquarePen } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import Link from "@/components/navigation/app-link";
+import { usePathname } from "next/navigation";
+import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import {
   type CSSProperties,
   type ReactNode,
@@ -115,7 +116,7 @@ function HomeTopbar({
     <header className="home-topbar" data-search-open={searchOpen}>
       <div className="home-topbar-brand flex min-w-0 items-center gap-1 sm:gap-3">
         <MenuToggle />
-        <Brand />
+        <AcademyWordmark />
       </div>
       {showHomeCategories ? <CategoryFilter categories={categories} /> : null}
       <div
@@ -282,7 +283,15 @@ export function HomeShell({
             >
               Pular para o conteúdo
             </a>
-            <HomeTopbar categories={categories} isStudioAdmin={isStudioAdmin} />
+            <HomeTopbar
+              categories={categories.filter((category) =>
+                categoryNavigation.some(
+                  (entry) =>
+                    entry.id === category.id && entry.subcategories.length > 0,
+                ),
+              )}
+              isStudioAdmin={isStudioAdmin}
+            />
             <div className="flex min-w-0 flex-1">
               {isAdmin ? (
                 <AdminSidebar name={name} rca={rca} />

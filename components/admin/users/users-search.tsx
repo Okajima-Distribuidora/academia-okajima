@@ -2,7 +2,8 @@
 
 import { IconSearch } from "@tabler/icons-react";
 import { AutoComplete, Input } from "antd";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -12,7 +13,7 @@ export function UsersSearch({ search }: { search: string }) {
   const searchParams = useSearchParams();
   const [value, setValue] = useState(search);
   const [results, setResults] = useState<
-    Array<{ id: number; username: string }>
+    Array<{ id: number; username: string; name: string; rca: string }>
   >([]);
   const [suggestionsEnabled, setSuggestionsEnabled] = useState(false);
 
@@ -42,9 +43,18 @@ export function UsersSearch({ search }: { search: string }) {
         }
 
         const data = (await response.json()) as {
-          results?: Array<{ id: number; username: string }>;
+          results?: Array<{
+            id: number;
+            username: string;
+            name: string;
+            rca: string;
+          }>;
         };
-        setResults(Array.isArray(data.results) ? data.results.slice(0, 7) : []);
+        if (!controller.signal.aborted) {
+          setResults(
+            Array.isArray(data.results) ? data.results.slice(0, 7) : [],
+          );
+        }
       } catch {
         if (!controller.signal.aborted) setResults([]);
       }
@@ -75,13 +85,13 @@ export function UsersSearch({ search }: { search: string }) {
     router.push(query ? `/admin/usuarios?${query}` : "/admin/usuarios");
   }
 
-  function selectUsername(username: string) {
-    setValue(username);
+  function selectUser(identifier: string) {
+    setValue(identifier);
     setResults([]);
     setSuggestionsEnabled(false);
 
     const params = new URLSearchParams(searchParams.toString());
-    params.set("busca", username);
+    params.set("busca", identifier);
     params.delete("pagina");
     router.push(`/admin/usuarios?${params.toString()}`);
   }
@@ -90,13 +100,13 @@ export function UsersSearch({ search }: { search: string }) {
     <form
       role="search"
       aria-label="Pesquisar usuários"
-      className="w-full sm:w-80"
+      className="admin-users-search w-full sm:w-96"
       onSubmit={handleSubmit}
     >
       <FieldGroup>
         <Field>
           <FieldLabel className="sr-only" htmlFor="users-search">
-            Pesquisar por nome
+            Nome ou RCA
           </FieldLabel>
           <AutoComplete
             className="w-full"
@@ -104,7 +114,14 @@ export function UsersSearch({ search }: { search: string }) {
             filterOption={false}
             notFoundContent={null}
             options={results.map((result) => ({
-              label: result.username,
+              label: (
+                <div className="flex min-w-0 items-center justify-between gap-3 py-1">
+                  <span className="truncate font-medium">{result.name}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    RCA: {result.rca || "Não informado"}
+                  </span>
+                </div>
+              ),
               value: String(result.id),
             }))}
             popupMatchSelectWidth
@@ -118,16 +135,24 @@ export function UsersSearch({ search }: { search: string }) {
                 (result) => String(result.id) === id,
               );
 
-              if (selectedUser) selectUsername(selectedUser.username);
+              if (selectedUser)
+                selectUser(selectedUser.rca || selectedUser.username);
             }}
           >
             <Input
               id="users-search"
               name="busca"
               type="search"
-              placeholder="Pesquisar por nome"
+              placeholder="Nome ou RCA"
               maxLength={120}
-              suffix={<IconSearch aria-hidden="true" />}
+              size="large"
+              autoComplete="off"
+              prefix={
+                <IconSearch
+                  className="size-4 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              }
             />
           </AutoComplete>
         </Field>

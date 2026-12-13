@@ -12,6 +12,7 @@ import {
   IconWorld,
 } from "@tabler/icons-react";
 import { useId, useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -37,6 +38,7 @@ import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import type { LibraryEditorData } from "@/hooks/queries/use-library";
 import type { LibraryCommand } from "@/lib/library/contracts";
+import { libraryPublicationIssueLabels } from "@/lib/library/publication";
 import {
   libraryVisibility,
   visibilityOptions,
@@ -51,7 +53,7 @@ export function LibraryVisibilityField({
 }: {
   file: Pick<
     LibraryEditorData["file"],
-    "id" | "active" | "archived" | "privacy"
+    "id" | "active" | "archived" | "privacy" | "publicationIssues"
   >;
   compact?: boolean;
   disabled: boolean;
@@ -60,10 +62,16 @@ export function LibraryVisibilityField({
   const controlId = useId();
   const [open, setOpen] = useState(false);
   const current = file.privacy ?? (file.active ? "public" : "unlisted");
+  const publicationPending =
+    !file.archived &&
+    current === "public" &&
+    (!file.active || !!file.publicationIssues?.length);
   const [draft, setDraft] = useState<string>(current);
-  const label = visibilityOptions.find(
-    (option) => option.value === libraryVisibility(file),
-  )!.label;
+  const label = publicationPending
+    ? "Público · pendente"
+    : visibilityOptions.find(
+        (option) => option.value === libraryVisibility(file),
+      )!.label;
   const VisibilityIcon = file.archived
     ? IconArchive
     : current === "public"
@@ -192,6 +200,24 @@ export function LibraryVisibilityField({
           </div>
         </PopoverContent>
       </Popover>
+      {publicationPending &&
+        (compact ? (
+          <p className="max-w-48 text-xs text-muted-foreground">
+            Não aparece na Biblioteca. Revise a classificação e o PDF.
+          </p>
+        ) : (
+          <Alert className="mt-3">
+            <AlertDescription>
+              <p>Este arquivo ainda não aparece na Biblioteca.</p>
+              {file.publicationIssues?.map((issue) => (
+                <p key={issue}>{libraryPublicationIssueLabels[issue]}</p>
+              ))}
+              {!file.active && (
+                <p>Aplique a visibilidade Público para publicar.</p>
+              )}
+            </AlertDescription>
+          </Alert>
+        ))}
       {file.archived && !compact && (
         <Button
           type="button"
@@ -220,10 +246,12 @@ export function LibraryWarningIcons({
 }) {
   const warnings = [
     {
-      show: !file.subcategoryIds.length,
-      title: "Sem categoria",
+      show:
+        file.publicationIssues?.includes("classification") ??
+        !file.subcategoryIds.length,
+      title: "Classificação pendente",
       description:
-        "Selecione uma subcategoria na aba Categoria para listar este arquivo na Biblioteca.",
+        "Selecione uma subcategoria ativa em uma categoria ativa na aba Categoria para listar este arquivo na Biblioteca.",
       icon: IconCategoryMinus,
       urgent: true,
     },

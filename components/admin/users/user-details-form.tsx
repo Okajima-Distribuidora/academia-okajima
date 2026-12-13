@@ -41,6 +41,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/toast";
 import {
   type AdminUserPasswordResetInput,
@@ -52,6 +53,8 @@ import { generateRandomPassword } from "./utils/password";
 
 type EditableUser = AdminUserUpdateInput & {
   id: number;
+  name: string;
+  registeredAt: number;
 };
 
 export function UserDetailsForm({ user }: { user: EditableUser }) {
@@ -112,14 +115,66 @@ export function UserDetailsForm({ user }: { user: EditableUser }) {
 
   if (!isEditing) {
     return (
-      <div>
-        <FieldGroup className="gap-8">
-          <FieldSet>
-            <FieldLegend>Dados pessoais</FieldLegend>
-            <FieldDescription>
-              Informações de identificação do usuário.
-            </FieldDescription>
-            <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="flex flex-col gap-8">
+        <section
+          aria-labelledby="user-profile-title"
+          className="flex flex-col gap-6"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex min-w-0 flex-col gap-2">
+              <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
+                Identificação
+              </p>
+              <h2
+                id="user-profile-title"
+                className="text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl"
+              >
+                {user.name}
+              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={user.isActive ? "success" : "destructive"}>
+                  {user.isActive ? "Ativo" : "Inativo"}
+                </Badge>
+                <Badge variant={user.isAdmin ? "default" : "secondary"}>
+                  {user.isAdmin ? "Administrador" : "Usuário"}
+                </Badge>
+              </div>
+            </div>
+            <Button type="button" variant="outline" onClick={startEditing}>
+              <IconPencil data-icon="inline-start" aria-hidden="true" />
+              Editar dados
+            </Button>
+          </div>
+          <dl className="grid gap-6 rounded-lg border bg-muted/30 p-5 sm:grid-cols-[minmax(8rem,1fr)_minmax(0,2fr)]">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <dt className="text-xs font-medium text-muted-foreground">
+                Código RCA
+              </dt>
+              <dd className="text-2xl font-semibold tracking-tight tabular-nums wrap-anywhere">
+                {user.rca || "Não informado"}
+              </dd>
+            </div>
+            <ReadOnlyField label="E-mail de contato" value={user.email} />
+          </dl>
+        </section>
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <section
+            aria-labelledby="user-personal-title"
+            className="flex min-w-0 flex-col gap-5"
+          >
+            <div className="flex flex-col gap-1">
+              <h3
+                id="user-personal-title"
+                className="text-base font-semibold tracking-tight"
+              >
+                Dados pessoais
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Informações de identificação do usuário.
+              </p>
+            </div>
+            <Separator />
+            <dl className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
               <ReadOnlyField label="Nome" value={user.firstName} />
               <ReadOnlyField label="Sobrenome" value={user.lastName} />
               <ReadOnlyField
@@ -127,48 +182,31 @@ export function UserDetailsForm({ user }: { user: EditableUser }) {
                 value={user.gender === "female" ? "Feminino" : "Masculino"}
               />
             </dl>
-          </FieldSet>
-          <FieldSet>
-            <FieldLegend>Dados de acesso</FieldLegend>
-            <FieldDescription>
-              Identificadores usados para localizar a conta.
-            </FieldDescription>
-            <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          </section>
+          <section
+            aria-labelledby="user-account-title"
+            className="flex min-w-0 flex-col gap-5 rounded-lg border p-5"
+          >
+            <div className="flex flex-col gap-1">
+              <h3
+                id="user-account-title"
+                className="text-base font-semibold tracking-tight"
+              >
+                Informações da conta
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Acesso e registro na academia.
+              </p>
+            </div>
+            <Separator />
+            <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
               <ReadOnlyField label="Nome de usuário" value={user.username} />
-              <ReadOnlyField label="RCA" value={user.rca} />
-              <ReadOnlyField label="E-mail" value={user.email} />
-            </dl>
-          </FieldSet>
-          <FieldSet>
-            <FieldLegend>Acesso e permissões</FieldLegend>
-            <FieldDescription>
-              Status da conta e nível de acesso administrativo.
-            </FieldDescription>
-            <dl className="grid gap-5 sm:grid-cols-2">
               <ReadOnlyField
-                label="Status"
-                value={
-                  <Badge variant={user.isActive ? "success" : "destructive"}>
-                    {user.isActive ? "Ativo" : "Inativo"}
-                  </Badge>
-                }
-              />
-              <ReadOnlyField
-                label="Permissão"
-                value={
-                  <Badge variant={user.isAdmin ? "default" : "secondary"}>
-                    {user.isAdmin ? "Administrador" : "Usuário"}
-                  </Badge>
-                }
+                label="Cadastrado em"
+                value={formatRegistrationDate(user.registeredAt)}
               />
             </dl>
-          </FieldSet>
-        </FieldGroup>
-        <div className="mt-6 flex justify-end">
-          <Button type="button" onClick={startEditing}>
-            <IconPencil data-icon="inline-start" aria-hidden="true" />
-            Editar
-          </Button>
+          </section>
         </div>
       </div>
     );
@@ -176,9 +214,17 @@ export function UserDetailsForm({ user }: { user: EditableUser }) {
 
   return (
     <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-xl font-semibold tracking-tight">
+          Editar dados do usuário
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Atualize a identificação, o contato e as permissões da conta.
+        </p>
+      </div>
       <form onSubmit={form.handleSubmit(onSubmit)}>
         <FieldGroup className="gap-8">
-          <FieldSet>
+          <FieldSet className="rounded-lg border p-5">
             <FieldLegend>Dados pessoais</FieldLegend>
             <FieldDescription>
               Informações de identificação do usuário.
@@ -186,21 +232,21 @@ export function UserDetailsForm({ user }: { user: EditableUser }) {
             <FieldGroup className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               <TextField form={form} label="Nome" name="firstName" />
               <TextField form={form} label="Sobrenome" name="lastName" />
-              <GenderField form={form} />
+              <TextField form={form} label="Código RCA" name="rca" />
             </FieldGroup>
           </FieldSet>
-          <FieldSet>
-            <FieldLegend>Dados de acesso</FieldLegend>
+          <FieldSet className="rounded-lg border p-5">
+            <FieldLegend>Contato e acesso</FieldLegend>
             <FieldDescription>
               Identificadores usados para localizar a conta.
             </FieldDescription>
             <FieldGroup className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              <TextField form={form} label="Nome de usuário" name="username" />
-              <TextField form={form} label="RCA" name="rca" />
               <TextField form={form} label="E-mail" name="email" type="email" />
+              <TextField form={form} label="Nome de usuário" name="username" />
+              <GenderField form={form} />
             </FieldGroup>
           </FieldSet>
-          <FieldSet>
+          <FieldSet className="rounded-lg border p-5">
             <FieldLegend>Acesso e permissões</FieldLegend>
             <FieldDescription>
               Status da conta e nível de acesso administrativo.
@@ -251,6 +297,13 @@ export function UserDetailsForm({ user }: { user: EditableUser }) {
   );
 }
 
+function formatRegistrationDate(timestamp: number): string {
+  if (!Number.isFinite(timestamp) || timestamp <= 0) return "Não informado";
+  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "long" }).format(
+    new Date(timestamp * 1000),
+  );
+}
+
 function ReadOnlyField({
   label,
   value,
@@ -259,9 +312,11 @@ function ReadOnlyField({
   value: React.ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="truncate font-medium">{value || "Não informado"}</dd>
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dd className="text-base font-medium leading-relaxed wrap-anywhere">
+        {value || "Não informado"}
+      </dd>
     </div>
   );
 }

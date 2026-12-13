@@ -9,7 +9,7 @@ import {
   IconSubtask,
   IconX,
 } from "@tabler/icons-react";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { UserMenu } from "@/components/home/user-menu";
 import { Button } from "@/components/ui/button";

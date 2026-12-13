@@ -27,6 +27,7 @@ export async function listLibraryNavigation(): Promise<LibraryFolder[]> {
     INNER JOIN pt_posts p ON p.id = l.post_id
     INNER JOIN academy_library_versions v ON v.id = p.library_version_id AND v.post_id = p.id AND v.status = 'ready'
     WHERE c.is_active = 1 AND p.active = 1 AND p.library_privacy = 'public'
+      AND CHAR_LENGTH(TRIM(p.title)) > 0
       AND p.library_archived_at IS NULL AND p.library_deleted_at IS NULL
     ORDER BY c.sort_order, c.name, c.id, s.sort_order, s.name, s.id, p.id
   `;

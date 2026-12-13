@@ -1,6 +1,6 @@
-import { IconArrowLeft } from "@tabler/icons-react";
+import { IconArrowLeft, IconChartBar, IconFolder } from "@tabler/icons-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { notFound } from "next/navigation";
 import { UserCategoryProgressCharts } from "@/components/admin/users/user-category-progress-charts";
 import { UserDetailsForm } from "@/components/admin/users/user-details-form";
@@ -9,13 +9,7 @@ import { StudioPageFrame } from "@/components/studio/layout/studio-page-frame";
 import { StudioPageHeader } from "@/components/studio/layout/studio-page-header";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   getAdminUserDetails,
   getAdminUserLearningMetrics,
@@ -23,6 +17,9 @@ import {
 } from "@/lib/admin/users";
 
 export const metadata: Metadata = { title: "Usuário | Painel administrativo" };
+
+const folderTabClassName =
+  "h-11 flex-none rounded-t-lg rounded-b-none px-4 py-3 transition-none after:hidden data-active:border-border data-active:border-b-card data-active:bg-card group-data-[variant=default]/tabs-list:data-active:shadow-none";
 
 export default async function AdminUserDetailsPage({
   params,
@@ -48,7 +45,7 @@ export default async function AdminUserDetailsPage({
             <span className="truncate uppercase">{user.name}</span>
           </span>
         }
-        description="Dados cadastrais e permissões do usuário."
+        description="Dados cadastrais, permissões e métricas de aprendizado do usuário."
         actions={
           <Button
             variant="outline"
@@ -60,32 +57,39 @@ export default async function AdminUserDetailsPage({
           </Button>
         }
       />
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-xl! font-semibold">
-            Dados do usuário
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+      <Tabs
+        className="min-w-0 gap-0 overflow-hidden rounded-xl border bg-muted/40"
+        defaultValue="personal"
+      >
+        <TabsList
+          aria-label="Informações do usuário"
+          className="w-full justify-start gap-1 overflow-x-auto rounded-none border-b bg-transparent px-2 pt-2 pb-0 group-data-horizontal/tabs:h-auto"
+        >
+          <TabsTrigger className={folderTabClassName} value="personal">
+            <IconFolder aria-hidden="true" />
+            Dados pessoais
+          </TabsTrigger>
+          <TabsTrigger className={folderTabClassName} value="metrics">
+            <IconChartBar aria-hidden="true" />
+            Métricas
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent
+          className="bg-card p-5 sm:p-8"
+          value="personal"
+          keepMounted
+        >
           <UserDetailsForm user={user} />
-          <p className="mt-6 text-sm text-muted-foreground">
-            Usuário cadastrado em:{" "}
-            <strong>{formatAdminUserDate(user.registeredAt)}</strong>
-          </p>
-        </CardContent>
-      </Card>
-      <UserLearningMetrics metrics={learningMetrics} />
-      <UserCategoryProgressCharts categories={categoryProgress} />
+        </TabsContent>
+        <TabsContent className="bg-card p-4 sm:p-6" value="metrics">
+          <div className="flex min-w-0 flex-col gap-6">
+            <UserLearningMetrics metrics={learningMetrics} />
+            <UserCategoryProgressCharts categories={categoryProgress} />
+          </div>
+        </TabsContent>
+      </Tabs>
     </StudioPageFrame>
   );
-}
-
-function formatAdminUserDate(timestamp: number): string {
-  if (!Number.isFinite(timestamp) || timestamp <= 0) return "Não informado";
-
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "long",
-  }).format(new Date(timestamp * 1000));
 }
 
 function getUserInitials(

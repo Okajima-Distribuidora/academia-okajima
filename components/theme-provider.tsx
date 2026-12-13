@@ -2,15 +2,24 @@
 
 import {
   createContext,
+  startTransition,
   useCallback,
   useContext,
   useEffect,
   useMemo,
+  useState,
   useSyncExternalStore,
 } from "react";
+import { saveThemePreference } from "@/lib/theme/actions";
+import { createBackgroundThemeSaver } from "@/lib/theme/background-save";
+import {
+  type ResolvedTheme,
+  THEME_COOKIE,
+  THEME_COOKIE_MAX_AGE,
+  type Theme,
+} from "@/lib/theme/contracts";
 
-export type Theme = "light" | "dark" | "system";
-type ResolvedTheme = "light" | "dark";
+export { isAcademiaTheme, type Theme } from "@/lib/theme/contracts";
 
 interface AcademiaThemeContextValue {
   mounted: boolean;
@@ -19,16 +28,9 @@ interface AcademiaThemeContextValue {
   setTheme: (theme: Theme) => void;
 }
 
-const storageKey = "academia-okajima-theme";
-const themeChangeEvent = "academia-theme-change";
-const themeValues = new Set<Theme>(["light", "dark", "system"]);
 const AcademiaThemeContext = createContext<AcademiaThemeContextValue | null>(
   null,
 );
-
-export function isAcademiaTheme(value: string | undefined): value is Theme {
-  return Boolean(value && themeValues.has(value as Theme));
-}
 
 function getSystemTheme(): ResolvedTheme {
   if (typeof window === "undefined") return "light";
@@ -46,17 +48,6 @@ function applyTheme(theme: Theme, resolvedTheme: ResolvedTheme) {
   root.dataset.theme = theme;
 }
 
-function readStoredTheme(): Theme {
-  const storedTheme = window.localStorage.getItem(storageKey);
-  const theme = storedTheme ?? undefined;
-
-  return isAcademiaTheme(theme) ? theme : "light";
-}
-
-function getServerThemeSnapshot(): Theme {
-  return "light";
-}
-
 function getServerResolvedThemeSnapshot(): ResolvedTheme {
   return "light";
 }
@@ -67,16 +58,6 @@ function getMountedSnapshot() {
 
 function getServerMountedSnapshot() {
   return false;
-}
-
-function subscribeTheme(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener(themeChangeEvent, callback);
-
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener(themeChangeEvent, callback);
-  };
 }
 
 function subscribeSystemTheme(callback: () => void) {
@@ -91,16 +72,37 @@ function subscribeMounted() {
   return () => {};
 }
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
+function rememberVisitorTheme(theme: Theme) {
+  // Cookie access can be disabled by the browser; theme controls still work.
+  try {
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${THEME_COOKIE}=${theme}; Path=/; Max-Age=${THEME_COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
+  } catch {
+    // Best effort, just like account persistence.
+  }
+}
+
+export function ThemeProvider({
+  children,
+  initialTheme,
+  userId,
+}: {
+  children: React.ReactNode;
+  initialTheme: Theme;
+  userId?: string;
+}) {
   const mounted = useSyncExternalStore(
     subscribeMounted,
     getMountedSnapshot,
     getServerMountedSnapshot,
   );
-  const theme = useSyncExternalStore(
-    subscribeTheme,
-    readStoredTheme,
-    getServerThemeSnapshot,
+  const [theme, updateTheme] = useState(initialTheme);
+  const saveInBackground = useMemo(
+    () =>
+      createBackgroundThemeSaver(async (nextTheme) => {
+        if (userId) await saveThemePreference(userId, nextTheme);
+      }),
+    [userId],
   );
   const systemTheme = useSyncExternalStore(
     subscribeSystemTheme,
@@ -113,12 +115,22 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (!mounted) return;
 
     applyTheme(theme, resolvedTheme);
+    rememberVisitorTheme(theme);
   }, [mounted, resolvedTheme, theme]);
 
-  const setTheme = useCallback((nextTheme: Theme) => {
-    window.localStorage.setItem(storageKey, nextTheme);
-    window.dispatchEvent(new Event(themeChangeEvent));
-  }, []);
+  const setTheme = useCallback(
+    (nextTheme: Theme) => {
+      applyTheme(
+        nextTheme,
+        nextTheme === "system" ? getSystemTheme() : nextTheme,
+      );
+      rememberVisitorTheme(nextTheme);
+      updateTheme(nextTheme);
+      // The visual update is synchronous. No pending UI, refresh or rollback.
+      startTransition(() => saveInBackground(nextTheme));
+    },
+    [saveInBackground],
+  );
 
   const value = useMemo(
     () => ({ mounted, theme, resolvedTheme, setTheme }),

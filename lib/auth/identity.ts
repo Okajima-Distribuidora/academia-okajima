@@ -1,3 +1,4 @@
+import { isAcademiaTheme, type Theme } from "../theme/contracts";
 import { isLoginEmail } from "./validation";
 
 export interface Account {
@@ -10,6 +11,7 @@ export interface Account {
   admin: number;
   two_factor: number;
   must_change_password?: number;
+  theme_preference?: Theme;
 }
 
 export type AccountState = Omit<Account, "password">;
@@ -20,6 +22,7 @@ export interface AuthIdentity {
   codigorca: string;
   isStudioAdmin: boolean;
   mustChangePassword?: true;
+  themePreference?: Theme;
 }
 
 export function canSignIn(account: AccountState): boolean {
@@ -38,5 +41,8 @@ export function publicIdentity(account: AccountState): AuthIdentity {
     codigorca: account.codigorca,
     isStudioAdmin: account.admin === 1,
     ...(account.must_change_password === 1 ? { mustChangePassword: true } : {}),
+    ...(isAcademiaTheme(account.theme_preference)
+      ? { themePreference: account.theme_preference }
+      : {}),
   };
 }

@@ -3,7 +3,7 @@
 import { IconPlayerPlay } from "@tabler/icons-react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { FeaturedVideo as FeaturedVideoData } from "@/lib/home/catalog";
