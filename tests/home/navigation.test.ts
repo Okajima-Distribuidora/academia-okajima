@@ -9,6 +9,45 @@ import {
   normalizeHomeSearch,
   videoWatchHref,
 } from "../../lib/home/navigation";
+import { absoluteSiteUrl } from "../../lib/site-url";
+
+test("site URL: aceita domínio sem protocolo ao gerar o link do vídeo", (t) => {
+  const previousUrl = process.env.APP_URL;
+  t.after(() => {
+    if (previousUrl === undefined) delete process.env.APP_URL;
+    else process.env.APP_URL = previousUrl;
+  });
+  const path = videoWatchHref(
+    { slug: "integracao" },
+    { vimeoId: "1131716018" },
+  );
+  for (const configuredUrl of [
+    "teste.academia.okajima.com.br",
+    "https://teste.academia.okajima.com.br",
+    "  teste.academia.okajima.com.br/  ",
+    "https://teste.academia.okajima.com.br/studio",
+  ]) {
+    process.env.APP_URL = configuredUrl;
+    assert.equal(
+      absoluteSiteUrl(path),
+      "https://teste.academia.okajima.com.br/categoria-integracao/watch?v=1131716018",
+    );
+  }
+});
+
+test("site URL: preserva HTTP local e rejeita protocolos não suportados", (t) => {
+  const previousUrl = process.env.APP_URL;
+  t.after(() => {
+    if (previousUrl === undefined) delete process.env.APP_URL;
+    else process.env.APP_URL = previousUrl;
+  });
+  process.env.APP_URL = "http://localhost:3344";
+  assert.equal(absoluteSiteUrl("/studio"), "http://localhost:3344/studio");
+  process.env.APP_URL = "ftp://academia.example.com";
+  assert.throws(() => absoluteSiteUrl("/studio"), /HTTP ou HTTPS/);
+  delete process.env.APP_URL;
+  assert.equal(absoluteSiteUrl("/studio"), "http://localhost:3334/studio");
+});
 
 test("home: mantém a ordem e os destinos solicitados", () => {
   assert.deepEqual(
@@ -41,10 +80,7 @@ test("home: seções inválidas retornam ao início, sem destinos externos", () 
     "/categoria-integra%C3%A7%C3%A3o",
   );
   assert.equal(
-    categorySubcategoryHref(
-      { slug: "vendas" },
-      { id: "subcategory 10" },
-    ),
+    categorySubcategoryHref({ slug: "vendas" }, { id: "subcategory 10" }),
     "/categoria-vendas?subcategoria=subcategory%2010",
   );
   assert.equal(
