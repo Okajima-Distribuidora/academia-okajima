@@ -69,7 +69,7 @@ export function UsersManager({
             </EmptyTitle>
             <EmptyDescription>
               {users.search
-                ? "Tente pesquisar por outro nome de usuário."
+                ? "Tente pesquisar por outro nome ou RCA."
                 : "Não há usuários disponíveis para listar."}
             </EmptyDescription>
           </EmptyHeader>

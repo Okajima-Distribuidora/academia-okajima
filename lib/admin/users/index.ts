@@ -11,6 +11,7 @@ import type {
   AdminUsersPage,
   AdminUsersStats,
 } from "./contracts";
+import { getAdminUserDisplayName, getAdminUsersSearchWhere } from "./display";
 import type {
   AdminUserCreateInput,
   AdminUserPasswordResetInput,
@@ -61,6 +62,8 @@ export interface AdminUserRecentVideo {
 
 export interface AdminUsernameSuggestion {
   id: number;
+  name: string;
+  rca: string;
   username: string;
 }
 
@@ -104,9 +107,7 @@ export async function listAdminUsers(
     ? requestedPageSize
     : ADMIN_USERS_PAGE_SIZE;
   const normalizedSearch = search.trim().slice(0, 120);
-  const where = normalizedSearch
-    ? { username: { contains: normalizedSearch } }
-    : undefined;
+  const where = getAdminUsersSearchWhere(normalizedSearch);
   const totalItems = await prisma.users.count({ where });
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const page = Math.min(Math.max(1, requestedPage), totalPages);
@@ -115,6 +116,8 @@ export async function listAdminUsers(
     select: {
       id: true,
       username: true,
+      first_name: true,
+      last_name: true,
       codigorca: true,
       active: true,
       admin: true,
@@ -128,7 +131,7 @@ export async function listAdminUsers(
   return {
     items: users.map((user) => ({
       id: user.id,
-      name: user.username.trim() || user.codigorca,
+      name: getAdminUserDisplayName(user),
       rca: user.codigorca,
       registeredAt: user.time,
       isActive: user.active === 1,
@@ -166,16 +169,24 @@ export async function searchAdminUsernames(
   if (normalizedQuery.length < 2) return [];
 
   const users = await getPrisma().users.findMany({
-    where: { username: { contains: normalizedQuery } },
-    select: { id: true, username: true },
+    where: getAdminUsersSearchWhere(normalizedQuery),
+    select: {
+      id: true,
+      username: true,
+      first_name: true,
+      last_name: true,
+      codigorca: true,
+    },
     orderBy: [{ username: "asc" }, { id: "desc" }],
     take: safeLimit,
   });
 
-  return users.flatMap((user) => {
-    const username = user.username.trim();
-    return username ? [{ id: user.id, username }] : [];
-  });
+  return users.map((user) => ({
+    id: user.id,
+    name: getAdminUserDisplayName(user),
+    rca: user.codigorca,
+    username: user.username.trim(),
+  }));
 }
 
 export async function getAdminUserDetails(
@@ -203,7 +214,7 @@ export async function getAdminUserDetails(
 
   return {
     id: user.id,
-    name: user.username.trim() || user.codigorca,
+    name: getAdminUserDisplayName(user),
     rca: user.codigorca,
     email: user.email.trim(),
     firstName: user.first_name.trim(),
@@ -257,7 +268,7 @@ export async function updateAdminUser(
 
   return {
     id: user.id,
-    name: user.username.trim() || user.codigorca,
+    name: getAdminUserDisplayName(user),
     rca: user.codigorca,
     email: user.email.trim(),
     firstName: user.first_name.trim(),
