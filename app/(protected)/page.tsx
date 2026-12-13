@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { ProtectedContentLoading } from "@/components/home/protected-shell-loading";
 import { HomeContent } from "@/components/home/home-content";
 import { ShortsFeed } from "@/components/home/shorts-feed";
 import { ShortsPageSkeleton } from "@/components/home/shorts-loading";
@@ -24,6 +25,21 @@ export async function generateMetadata({
 }
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
+  const params = await searchParams;
+  const shorts = params.secao === "shorts" && !params.q;
+  return (
+    <Suspense
+      key={JSON.stringify(params)}
+      fallback={shorts ? <ShortsPageSkeleton /> : <ProtectedContentLoading />}
+    >
+      <HomePageContent searchParams={Promise.resolve(params)} />
+    </Suspense>
+  );
+}
+
+async function HomePageContent({
+  searchParams,
+}: Pick<PageProps<"/">, "searchParams">) {
   // The page guards its own data; the parent layout is not an authorization boundary.
   const params = await searchParams;
   const section = getHomeSection(

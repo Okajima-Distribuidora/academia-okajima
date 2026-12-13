@@ -2,7 +2,7 @@
 
 import studioIcon from "@/app/icon.png";
 import { AdminSidebar } from "@/components/admin/layout/admin-sidebar";
-import { Brand } from "@/components/brand";
+import { AcademyWordmark } from "@/components/academy-wordmark";
 import { LibrarySidebar } from "@/components/library/sidebar";
 import { StudioSidebar } from "@/components/studio/layout/studio-sidebar";
 import { StudioSidebarStateProvider } from "@/components/studio/layout/studio-sidebar-context";
@@ -116,7 +116,7 @@ function HomeTopbar({
     <header className="home-topbar" data-search-open={searchOpen}>
       <div className="home-topbar-brand flex min-w-0 items-center gap-1 sm:gap-3">
         <MenuToggle />
-        <Brand />
+        <AcademyWordmark />
       </div>
       {showHomeCategories ? <CategoryFilter categories={categories} /> : null}
       <div
@@ -283,7 +283,15 @@ export function HomeShell({
             >
               Pular para o conteúdo
             </a>
-            <HomeTopbar categories={categories} isStudioAdmin={isStudioAdmin} />
+            <HomeTopbar
+              categories={categories.filter((category) =>
+                categoryNavigation.some(
+                  (entry) =>
+                    entry.id === category.id && entry.subcategories.length > 0,
+                ),
+              )}
+              isStudioAdmin={isStudioAdmin}
+            />
             <div className="flex min-w-0 flex-1">
               {isAdmin ? (
                 <AdminSidebar name={name} rca={rca} />

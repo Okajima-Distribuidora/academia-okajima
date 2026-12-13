@@ -136,7 +136,7 @@ export function UserMenu({
         <Button
           type="button"
           variant="ghost"
-          className="min-h-11 w-full justify-start gap-3 px-3"
+          className="min-h-11 w-full justify-start gap-3 px-3 text-destructive hover:bg-transparent! hover:text-destructive"
           disabled={pending}
           onClick={logout}
         >

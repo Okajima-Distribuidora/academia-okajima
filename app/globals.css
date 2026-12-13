@@ -22,6 +22,8 @@ html.lenis body {
 
 @theme inline {
   --color-background: var(--background);
+  --color-brand-wordmark: var(--brand-wordmark);
+  --color-brand-caption: var(--brand-caption);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -75,6 +77,8 @@ html.lenis body {
 
 :root {
   --background: #ffffff;
+  --brand-wordmark: #7c006c;
+  --brand-caption: #655666;
   --foreground: #0f172a;
   --soft: #f8fafc;
   --upload-drop: color-mix(in srgb, #0f2747 7%, var(--background));
@@ -122,6 +126,8 @@ html.lenis body {
 
 .dark {
   --background: #020617;
+  --brand-wordmark: #ffffff;
+  --brand-caption: #d9a5d2;
   --foreground: #f8fafc;
   --soft: #0f172a;
   --upload-drop: color-mix(in srgb, #17365f 42%, var(--background));
@@ -1544,11 +1550,6 @@ html.lenis body {
   }
   .watch-related-card {
     grid-template-columns: minmax(7rem, 8.5rem) minmax(0, 1fr);
-  }
-}
-@media (width < 400px) {
-  .home-topbar-brand > a {
-    width: 6rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

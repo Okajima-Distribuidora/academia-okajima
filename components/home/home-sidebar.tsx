@@ -243,6 +243,7 @@ export function HomeSidebar({
                           <SidebarMenuSubButton
                             isActive={isActiveSubcategory}
                             className={cn(
+                              "h-auto min-h-7 py-1 [&>span:last-child]:line-clamp-2 [&>span:last-child]:whitespace-normal",
                               isActiveSubcategory &&
                                 "relative overflow-visible! bg-transparent! text-primary! underline decoration-primary font-semibold underline-offset-4 before:absolute before:-left-5 before:size-6 before:bg-sidebar before:content-[''] hover:bg-transparent! hover:text-primary!",
                             )}
@@ -267,7 +268,9 @@ export function HomeSidebar({
                                 stroke={2}
                               />
                             ) : null}
-                            <span>{subcategory.label}</span>
+                            <span className="min-w-0 break-words leading-5">
+                              {subcategory.label}
+                            </span>
                           </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
                       );
