@@ -10,6 +10,8 @@ import type { Prisma } from "@/lib/generated/prisma/client";
 import { decodeLegacyText } from "@/lib/home/catalog";
 import type { LibraryCatalog, LibraryCommand, LibraryFile } from "./contracts";
 import { recordLibraryDownload } from "./downloads";
+import { libraryFolderMetadata } from "./folder-metadata";
+import { libraryPublicationIssues } from "./publication";
 import { retainedVersionIds, validateUploadMetadata } from "./rules";
 import {
   libraryStorage,
@@ -82,9 +84,20 @@ export async function libraryCatalog(
     );
     if (!studio && (!sub || !version)) return [];
     const category = categories.find((c) => c.id === sub?.category_id);
+    const publicationIssues = libraryPublicationIssues({
+      title: decodeLegacyText(post.title),
+      classified: assigned.some(
+        (s) =>
+          s.is_active &&
+          categories.some((c) => c.id === s.category_id && c.is_active),
+      ),
+      versionId: version?.id ?? null,
+    });
+    if (!studio && publicationIssues.length) return [];
     return [
       {
         id: post.id,
+        publicationIssues,
         title: decodeLegacyText(post.title),
         description: decodeLegacyText(post.description),
         tags: decodeLegacyText(post.tags),
@@ -154,32 +167,41 @@ export async function libraryCatalog(
     Math.max(1, Math.ceil(filtered.length / pageSize)),
   );
   return {
-    folders: categories.map((c) => ({
-      id: c.id,
-      name: c.name,
-      active: c.is_active,
-      count: mapped.filter(
-        (f) =>
-          f.categoryIds?.includes(c.id) &&
-          f.active &&
-          f.privacy === "public" &&
-          !f.archived,
-      ).length,
-      subcategories: validSubs
-        .filter((s) => s.category_id === c.id)
-        .map((s) => ({
+    folders: categories.map((c) => {
+      const categorySubs = validSubs.filter((s) => s.category_id === c.id);
+      const categoryFiles = c.is_active
+        ? mapped.filter((f) =>
+            categorySubs.some(
+              (s) => s.is_active && f.subcategoryIds?.includes(s.id),
+            ),
+          )
+        : [];
+      const folderModifiedAt = new Date(
+        Math.max(
+          c.updated_at.getTime(),
+          ...categorySubs
+            .filter((s) => s.is_active)
+            .map((s) => s.updated_at.getTime()),
+        ),
+      ).toISOString();
+      return {
+        id: c.id,
+        name: c.name,
+        active: c.is_active,
+        ...libraryFolderMetadata(categoryFiles, folderModifiedAt),
+        subcategories: categorySubs.map((s) => ({
           id: s.id,
           name: s.name,
           active: s.is_active,
-          count: mapped.filter(
-            (f) =>
-              f.subcategoryIds?.includes(s.id) &&
-              f.active &&
-              f.privacy === "public" &&
-              !f.archived,
-          ).length,
+          ...libraryFolderMetadata(
+            s.is_active
+              ? categoryFiles.filter((f) => f.subcategoryIds?.includes(s.id))
+              : [],
+            s.updated_at.toISOString(),
+          ),
         })),
-    })),
+      };
+    }),
     files: filtered.slice((page - 1) * pageSize, page * pageSize),
     total: filtered.length,
     page,
@@ -213,6 +235,7 @@ export async function libraryFile(id: number, studio = false, isAdmin = false) {
     !studio &&
     ((post.library_privacy === "unlisted" ? !isAdmin : post.active !== 1) ||
       post.library_archived_at ||
+      !decodeLegacyText(post.title).trim() ||
       !version ||
       !sub?.is_active ||
       !category?.is_active)
@@ -224,6 +247,11 @@ export async function libraryFile(id: number, studio = false, isAdmin = false) {
     sub,
     category,
     subcategoryIds: allSubs.map((s) => s.id),
+    publicationIssues: libraryPublicationIssues({
+      title: decodeLegacyText(post.title),
+      classified: activeSubs.length > 0,
+      versionId: version?.id ?? null,
+    }),
   };
 }
 export async function libraryAccess(
@@ -690,6 +718,23 @@ export async function libraryCommand(
         throw new Error("Uma subcategoria não está mais disponível.");
       if (post.active === 1 && ids.length === 0)
         throw new Error("Arquivo publicado precisa de uma subcategoria.");
+      if (post.active === 1) {
+        const categories = await tx.academy_categories.findMany({
+          where: {
+            id: { in: subs.map((s) => s.category_id) },
+            is_active: true,
+          },
+        });
+        if (
+          !subs.some(
+            (s) =>
+              s.is_active && categories.some((c) => c.id === s.category_id),
+          )
+        )
+          throw new Error(
+            "Arquivo publicado precisa de uma subcategoria e categoria ativas.",
+          );
+      }
       await tx.pt_posts.update({
         where: { id: post.id },
         data: {

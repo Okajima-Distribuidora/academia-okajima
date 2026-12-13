@@ -1,16 +1,10 @@
 "use client";
 
-import {
-  IconArrowLeft,
-  IconBooks,
-  IconCategory,
-  IconX,
-} from "@tabler/icons-react";
+import { IconArrowLeft, IconCategory, IconX } from "@tabler/icons-react";
 import Link from "@/components/navigation/app-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Brand } from "@/components/brand";
 import { UserMenu } from "@/components/home/user-menu";
-import { ThemeSelector } from "@/components/theme-selector";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -18,6 +12,7 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -25,6 +20,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
+  SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar";
 import type { LibraryFolder } from "@/lib/library/contracts";
@@ -50,8 +46,6 @@ export function LibrarySidebar({
   const close = () => {
     if (isMobile) setOpenMobile(false);
   };
-  const rootActive =
-    pathname === "/biblioteca" && !categoryId && !subcategoryId;
   return (
     <Sidebar collapsible="icon" className="home-sidebar-panel">
       <SidebarHeader className="md:hidden">
@@ -69,36 +63,36 @@ export function LibrarySidebar({
         </div>
       </SidebarHeader>
       <SidebarContent data-lenis-prevent>
-        <SidebarGroup className="px-3 pt-5 pb-3">
+        <SidebarGroup className="px-3 pt-5 pb-4">
           <SidebarGroupContent>
-            <nav aria-label="Pastas da Biblioteca">
+            <nav aria-label="Navegação da academia">
               <SidebarMenu className="gap-1">
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     render={<Link href="/" />}
-                    tooltip="Voltar para home"
-                    aria-label="Voltar para home"
+                    tooltip="Voltar para a página inicial"
+                    aria-label="Voltar para a página inicial"
+                    variant="outline"
+                    size="lg"
                     onClick={close}
-                    className={itemClass}
+                    className="h-auto min-h-11 rounded-lg px-3 py-2 group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!"
                   >
                     <IconArrowLeft aria-hidden stroke={1.7} />
-                    <span>Voltar para home</span>
+                    <span className="whitespace-normal! font-medium leading-5 group-data-[collapsible=icon]:hidden">
+                      Voltar para a página inicial
+                    </span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    render={<Link href="/biblioteca" />}
-                    tooltip="Biblioteca"
-                    aria-label="Biblioteca"
-                    isActive={rootActive}
-                    aria-current={rootActive ? "page" : undefined}
-                    onClick={close}
-                    className={itemClass}
-                  >
-                    <IconBooks aria-hidden stroke={1.7} />
-                    <span>Biblioteca</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
+              </SidebarMenu>
+            </nav>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarSeparator />
+        <SidebarGroup className="px-3 py-3">
+          <SidebarGroupLabel>Categorias</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <nav aria-label="Categorias da Biblioteca">
+              <SidebarMenu className="gap-1">
                 {folders.map((category) => {
                   const selected =
                     pathname === "/biblioteca" &&
@@ -167,11 +161,6 @@ export function LibrarySidebar({
                 })}
               </SidebarMenu>
             </nav>
-          </SidebarGroupContent>
-        </SidebarGroup>
-        <SidebarGroup className="mt-auto px-3 py-3 group-data-[collapsible=icon]:hidden">
-          <SidebarGroupContent>
-            <ThemeSelector />
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>

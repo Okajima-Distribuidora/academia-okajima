@@ -3,13 +3,13 @@ import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { PDFDocument } from "pdf-lib";
 import { validateUploadMetadata } from "./rules";
+import { LibraryStorageUnavailableError } from "./storage-error";
 
 export function libraryStorage() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   const bucket = process.env.SUPABASE_STORAGE_BUCKET;
-  if (!url || !key || !bucket)
-    throw new Error("Storage da Biblioteca não configurado.");
+  if (!url || !key || !bucket) throw new LibraryStorageUnavailableError();
   return {
     client: createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -78,7 +78,6 @@ export async function signedLibraryUrl(
   const { data, error } = await client.storage
     .from(bucket)
     .createSignedUrl(path, 300, download ? { download } : undefined);
-  if (error || !data)
-    throw new Error("Não foi possível abrir o arquivo. Tente novamente.");
+  if (error || !data) throw new LibraryStorageUnavailableError();
   return data.signedUrl;
 }

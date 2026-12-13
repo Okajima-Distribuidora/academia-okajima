@@ -1,17 +1,24 @@
+import type { LibraryPublicationIssue } from "./publication";
+
 export type LibraryPrivacy = "public" | "private" | "unlisted";
 export interface LibraryFolder {
   id: number;
   name: string;
   count: number;
+  bytes?: number;
+  modifiedAt?: string | null;
   active?: boolean;
   subcategories: {
     id: number;
     name: string;
     count: number;
+    bytes?: number;
+    modifiedAt?: string | null;
     active?: boolean;
   }[];
 }
 export interface LibraryFile {
+  publicationIssues?: LibraryPublicationIssue[];
   privacy?: LibraryPrivacy;
   id: number;
   title: string;

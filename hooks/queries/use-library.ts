@@ -15,6 +15,7 @@ import type {
   LibraryPrivacy,
   LibraryVersion,
 } from "@/lib/library/contracts";
+import type { LibraryPublicationIssue } from "@/lib/library/publication";
 import { validateUploadMetadata } from "@/lib/library/rules";
 import {
   type LibraryStudioFilters,
@@ -72,6 +73,7 @@ export interface LibraryEditorData {
     comments: number;
   };
   file: {
+    publicationIssues?: LibraryPublicationIssue[];
     privacy?: LibraryPrivacy;
     id: number;
     title: string;
@@ -197,9 +199,10 @@ export function useLibraryAccess(
 ) {
   return useQuery({
     queryKey: queryKeys.library.access(id, studio, version),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       apiRequest<{ url: string; versionId: string }>(
         `/api/library/${id}/access?studio=${studio ? 1 : 0}${version ? `&version=${version}` : ""}`,
+        { signal },
       ),
     staleTime: 120000,
     retry: 1,

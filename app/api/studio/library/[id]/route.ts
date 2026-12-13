@@ -37,6 +37,7 @@ export async function GET(
       engagement: await libraryEngagement(id),
       file: {
         id,
+        publicationIssues: item.publicationIssues,
         title: item.post.title,
         description: item.post.description,
         tags: item.post.tags,
