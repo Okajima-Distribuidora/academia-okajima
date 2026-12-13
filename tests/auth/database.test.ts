@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { Kysely, MysqlDialect, sql } from "kysely";
 import { createPool, type RowDataPacket } from "mysql2";
@@ -34,6 +35,17 @@ test("MySQL real: consultas em tabela TEMPORARY isolada, base original intacta",
     await sql
       .raw(ddl.replace(/^CREATE TABLE /, "CREATE TEMPORARY TABLE "))
       .execute(db);
+    // Exercise the new reader before deployment without altering the shared table.
+    if (!ddl.includes("`theme_preference`")) {
+      const migration = await readFile(
+        new URL(
+          "../../prisma/migrations/20261212000000_user_theme_preference/migration.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      );
+      await sql.raw(migration).execute(db);
+    }
     await db
       .insertInto("users")
       .values([
@@ -81,6 +93,7 @@ test("MySQL real: consultas em tabela TEMPORARY isolada, base original intacta",
       1,
     );
     assert.ok(!("password" in (await users.findById("41"))!));
+    assert.equal((await users.findById("41"))?.theme_preference, "light");
     await db
       .updateTable("users")
       .set({ codigorca: "fixture@academia.test" })

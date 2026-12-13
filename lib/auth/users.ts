@@ -13,6 +13,7 @@ const STATE_COLUMNS = [
   "admin",
   "two_factor",
   "must_change_password",
+  "theme_preference",
 ] as const;
 export interface UsersRepository {
   findCandidates(identifier: string): Promise<Account[]>;

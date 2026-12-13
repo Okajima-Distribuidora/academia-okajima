@@ -1,30 +1,33 @@
 import Image from "next/image";
+import { AcademyWordmark } from "@/components/academy-wordmark";
 import { LoginForm } from "@/components/auth/login-form";
-import { Brand } from "@/components/brand";
 import { ThemeSelector } from "@/components/theme-selector";
 import loginMosaic from "@/public/images/login/mosaic.webp";
 
 export function LoginScreen({ returnTo = "/" }: { returnTo?: string }) {
   return (
-    <div className="relative isolate flex min-h-dvh flex-1 flex-col overflow-hidden bg-background text-foreground [--login-blur:2px] [--login-edge-opacity:0.4] [--login-panel-opacity:95%] [--login-scrim-opacity:0.45] [--login-vignette-opacity:0.2] dark:[--login-edge-opacity:1] dark:[--login-panel-opacity:85%] dark:[--login-scrim-opacity:1] dark:[--login-vignette-opacity:0.85]">
+    <div className="relative isolate flex min-h-dvh flex-1 flex-col overflow-hidden bg-background text-foreground [--login-edge-opacity:0.5] [--login-panel-opacity:92%] [--login-scrim-opacity:0.65] [--login-vignette-opacity:0.5] [--login-wash:var(--background)] dark:[--login-edge-opacity:0.8] dark:[--login-panel-opacity:78%] dark:[--login-scrim-opacity:0.4] dark:[--login-vignette-opacity:0.8] dark:[--login-wash:color-mix(in_oklab,var(--background)_20%,black)]">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
       >
-        <div className="absolute left-1/2 top-1/2 aspect-video w-[max(1800px,calc(100vw+200vh))] -translate-x-1/2 -translate-y-1/2 -rotate-12">
+        <div
+          className="absolute left-1/2 top-1/2 aspect-video w-[max(140vw,210vh)] -translate-x-1/2 -translate-y-1/2 bg-cover bg-center [transform:perspective(1800px)_rotateX(8deg)_rotateY(-6deg)_rotateZ(10deg)]"
+          style={{ backgroundImage: `url("${loginMosaic.blurDataURL}")` }}
+        >
           <Image
             src={loginMosaic}
             alt=""
             fill
             preload
             unoptimized
-            placeholder="blur"
-            className="object-cover blur-(--login-blur)"
+            decoding="sync"
+            className="object-cover"
           />
         </div>
-        <div className="absolute inset-0 bg-background/40 opacity-(--login-scrim-opacity)" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,var(--background)_8%,transparent_80%)] opacity-(--login-vignette-opacity)" />
-        <div className="absolute inset-0 bg-linear-to-b from-background/65 via-transparent to-background/90 opacity-(--login-edge-opacity)" />
+        <div className="absolute inset-0 bg-(--login-wash) opacity-(--login-scrim-opacity)" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_15%,var(--login-wash)_100%)] opacity-(--login-vignette-opacity)" />
+        <div className="absolute inset-0 bg-linear-to-b from-(--login-wash)/60 via-transparent to-(--login-wash)/90 opacity-(--login-edge-opacity)" />
       </div>
 
       <a
@@ -34,7 +37,7 @@ export function LoginScreen({ returnTo = "/" }: { returnTo?: string }) {
         Pular para o conteúdo
       </a>
       <header className="flex h-20 shrink-0 items-center justify-between gap-4 px-6 sm:px-10">
-        <Brand />
+        <AcademyWordmark />
         <div className="flex items-center gap-3 sm:gap-5">
           <ThemeSelector compact />
         </div>
@@ -46,26 +49,14 @@ export function LoginScreen({ returnTo = "/" }: { returnTo?: string }) {
       >
         <section
           aria-labelledby="login-title"
-          className="flex w-full max-w-[440px] flex-col gap-8 rounded-2xl border border-foreground/10 bg-background/(--login-panel-opacity) p-7 shadow-2xl backdrop-blur-sm sm:p-10"
+          className="flex w-full max-w-[440px] flex-col gap-8 rounded-2xl border border-foreground/10 bg-background/(--login-panel-opacity) p-7 backdrop-blur-md sm:p-10"
         >
-          <div className="flex flex-col gap-3">
-            <h1
-              id="login-title"
-              className="text-3xl font-semibold tracking-tight"
-            >
-              Acessar Academia
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Use seu RCA ou e-mail para continuar.
-            </p>
-          </div>
+          <h1 id="login-title" className="sr-only">
+            Acessar Academia Okajima
+          </h1>
           <LoginForm returnTo={returnTo} />
         </section>
       </main>
-
-      <footer className="px-6 pb-6 text-center text-xs text-muted-foreground">
-        Academia Okajima
-      </footer>
     </div>
   );
 }

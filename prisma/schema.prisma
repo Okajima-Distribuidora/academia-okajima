@@ -749,6 +749,12 @@ model user_ads {
   @@index([user_id], map: "user_id")
 }
 
+enum ThemePreference {
+  light
+  dark
+  system
+}
+
 model users {
   id                                     Int                                     @id @default(autoincrement())
   username                               String                                  @default("") @db.VarChar(255)
@@ -757,6 +763,7 @@ model users {
   ip_address                             String                                  @default("") @db.VarChar(150)
   password                               String?                                 @default("") @db.VarChar(255)
   must_change_password                   Boolean                                 @default(false)
+  theme_preference                       ThemePreference                         @default(light)
   first_name                             String                                  @default("") @db.VarChar(50)
   last_name                              String                                  @default("") @db.VarChar(50)
   gender                                 String                                  @default("male") @db.VarChar(10)
