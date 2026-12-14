@@ -44,6 +44,27 @@ export function ShortShareDialog({
   title: string;
   onOpenChange: (open: boolean) => void;
 }) {
+  return (
+    <VideoShareDialog
+      href={`/?secao=shorts&short=${encodeURIComponent(String(videoId))}`}
+      title={title}
+      short
+      onOpenChange={onOpenChange}
+    />
+  );
+}
+
+export function VideoShareDialog({
+  href,
+  title,
+  short = false,
+  onOpenChange,
+}: {
+  href: string;
+  title: string;
+  short?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const [url, setUrl] = useState("");
   const [nativeShare, setNativeShare] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -117,32 +138,47 @@ export function ShortShareDialog({
     <Dialog
       onOpenChange={(open) => {
         if (open) {
-          const link = new URL("/", window.location.origin);
-          link.searchParams.set("secao", "shorts");
-          link.searchParams.set("short", String(videoId));
+          const link = new URL(href, window.location.origin);
           setUrl(link.toString());
           setCopyError(false);
           setNativeShare(typeof navigator.share === "function");
         }
-        onOpenChange(open);
+        onOpenChange?.(open);
       }}
     >
-      <div className="shorts-action">
+      {short ? (
+        <div className="shorts-action">
+          <DialogTrigger
+            render={
+              <Button
+                type="button"
+                variant="secondary"
+                size="icon-lg"
+                className="shorts-action-button"
+                aria-label="Compartilhar Short"
+              />
+            }
+          >
+            <IconShare3 />
+          </DialogTrigger>
+          <span className="shorts-action-label">Compartilhar</span>
+        </div>
+      ) : (
         <DialogTrigger
           render={
             <Button
               type="button"
               variant="secondary"
               size="icon-lg"
-              className="shorts-action-button"
-              aria-label="Compartilhar Short"
+              className="size-11 rounded-full"
+              aria-label="Compartilhar vídeo"
+              title="Compartilhar vídeo"
             />
           }
         >
-          <IconShare3 />
+          <IconShare3 aria-hidden="true" />
         </DialogTrigger>
-        <span className="shorts-action-label">Compartilhar</span>
-      </div>
+      )}
       <DialogContent
         className="gap-8 p-6 sm:max-w-lg sm:p-8 motion-reduce:animate-none! motion-reduce:transition-none! [&_button:not(:disabled)]:cursor-pointer"
         showCloseButton={false}
@@ -268,7 +304,7 @@ export function ShortShareDialog({
         <InputGroup className="h-14 rounded-2xl bg-background p-2 dark:bg-background">
           <InputGroupInput
             ref={linkInputRef}
-            aria-label="Link do Short"
+            aria-label={short ? "Link do Short" : "Link do vídeo"}
             value={url}
             readOnly
             onFocus={(event) => event.target.select()}

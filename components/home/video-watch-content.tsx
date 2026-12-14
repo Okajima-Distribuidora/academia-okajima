@@ -1,14 +1,14 @@
 "use client";
 
 import { IconChartBar, IconPencil, IconVideo } from "@tabler/icons-react";
-import Link from "@/components/navigation/app-link";
-import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import { useCallback, useEffect, useState, useTransition } from "react";
-
 import { RecentVideoCardContent } from "@/components/home/recent-video-card-content";
+import { VideoShareDialog } from "@/components/home/short-share-dialog";
 import { VideoComments } from "@/components/home/video-comments";
 import { VideoProgressPlayer } from "@/components/home/video-progress-player";
 import { VideoReactions } from "@/components/home/video-reactions";
+import Link from "@/components/navigation/app-link";
+import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -125,14 +125,14 @@ export function VideoWatchSkeleton() {
             <Skeleton className="aspect-video w-full rounded-xl" />
             <div className="flex flex-col gap-3">
               <Skeleton className="h-7 w-5/6" />
-              <div className="watch-video-toolbar">
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <Skeleton className="size-10 rounded-full" />
                   <Skeleton className="h-5 w-36" />
                 </div>
-                <div className="flex gap-0">
-                  <Skeleton className="h-9 w-28 rounded-full" />
-                  <Skeleton className="h-9 w-12 rounded-full" />
+                <div className="flex flex-wrap gap-2">
+                  <Skeleton className="h-11 w-32 rounded-lg" />
+                  <Skeleton className="h-11 w-36 rounded-full" />
                 </div>
               </div>
             </div>
@@ -245,35 +245,41 @@ export function VideoWatchContent({
 
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+                <h1 className="text-xl leading-snug font-semibold tracking-tight sm:text-2xl">
                   {page.video.title}
                 </h1>
-                <div className="watch-video-toolbar">
-                  <div className="watch-category-summary">
-                    <Avatar size="lg" aria-hidden="true">
-                      <AvatarFallback className="bg-primary text-primary-foreground text-xl">
-                        {categoryInitials}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex min-w-0 flex-col">
-                      <p className="truncate text-lg leading-5 font-semibold uppercase">
-                        {page.category.label}
-                      </p>
-                      {page.subcategories.length > 0 ? (
-                        <p className="text-sm leading-5 wrap-break-word text-muted-foreground">
-                          {page.subcategories
-                            .map((subcategory) => subcategory.label)
-                            .join(" - ")}
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-4">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Avatar size="lg" aria-hidden="true">
+                        <AvatarFallback className="bg-primary text-primary-foreground text-xl">
+                          {categoryInitials}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex min-w-0 flex-col">
+                        <p className="truncate text-sm leading-5 font-semibold uppercase">
+                          {page.category.label}
                         </p>
-                      ) : null}
+                        {page.subcategories.length > 0 ? (
+                          <p className="text-sm leading-5 wrap-break-word text-muted-foreground">
+                            {page.subcategories
+                              .map((subcategory) => subcategory.label)
+                              .join(" - ")}
+                          </p>
+                        ) : null}
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="watch-actions">
                     {isStudioAdmin ? (
-                      <>
+                      <div
+                        className="flex flex-wrap items-center gap-2"
+                        role="group"
+                        aria-label="Gerenciar vídeo"
+                      >
                         <Button
-                          variant="outline"
+                          variant="secondary"
+                          size="lg"
+                          className="h-10 rounded-full px-4"
                           nativeButton={false}
                           render={
                             <Link
@@ -281,11 +287,16 @@ export function VideoWatchContent({
                             />
                           }
                         >
-                          <IconChartBar data-icon="inline-start" />
+                          <IconChartBar
+                            data-icon="inline-start"
+                            aria-hidden="true"
+                          />
                           Análises
                         </Button>
                         <Button
-                          variant="outline"
+                          variant="secondary"
+                          size="lg"
+                          className="h-10 rounded-full px-4"
                           nativeButton={false}
                           render={
                             <Link
@@ -293,15 +304,29 @@ export function VideoWatchContent({
                             />
                           }
                         >
-                          <IconPencil data-icon="inline-start" />
+                          <IconPencil
+                            data-icon="inline-start"
+                            aria-hidden="true"
+                          />
                           Editar vídeo
                         </Button>
-                      </>
+                      </div>
                     ) : null}
+                  </div>
+                  <div
+                    className="flex flex-wrap items-center gap-2"
+                    role="group"
+                    aria-label="Ações do vídeo"
+                  >
                     <VideoReactions
+                      key={page.video.id}
                       videoId={page.video.id}
                       initialLikesCount={page.likesCount}
                       initialReaction={page.viewerReaction}
+                    />
+                    <VideoShareDialog
+                      href={videoWatchHref(page.category, page.video)}
+                      title={page.video.title}
                     />
                   </div>
                 </div>
