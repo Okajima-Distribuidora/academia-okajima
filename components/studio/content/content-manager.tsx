@@ -11,6 +11,7 @@ import {
   IconPencil,
   IconPlayerPlay,
   IconRefresh,
+  IconShare3,
   IconTrash,
   IconUpload,
   IconVideo,
@@ -18,9 +19,9 @@ import {
   IconWorld,
 } from "@tabler/icons-react";
 import Image from "next/image";
+import { useRef, useState, useTransition } from "react";
 import Link from "@/components/navigation/app-link";
 import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
-import { useRef, useState, useTransition } from "react";
 import { VideoWarningIcons } from "@/components/studio/content/video-warning-icons";
 import { StudioPageHeader } from "@/components/studio/layout/studio-page-header";
 import { StudioPagination } from "@/components/studio/layout/studio-pagination";
@@ -36,6 +37,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Empty,
   EmptyDescription,
@@ -261,6 +269,32 @@ function ContentPagination({
 }
 
 function ContentTable({ items }: { items: StudioContentItem[] }) {
+  const [sharingId, setSharingId] = useState<number | null>(null);
+
+  async function shareVideo(item: StudioContentItem) {
+    if (!item.watchHref || sharingId !== null) return;
+    setSharingId(item.id);
+    const url = new URL(item.watchHref, window.location.origin).toString();
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ title: item.title, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        toast.add({ title: "Link do vídeo copiado", type: "success" });
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        toast.add({
+          title: "Não foi possível compartilhar o vídeo",
+          description: "Tente novamente.",
+          type: "error",
+        });
+      }
+    } finally {
+      setSharingId(null);
+    }
+  }
+
   const { activeUpload, cancelUploadById, resumeUploadById, openDialog } =
     useVideoUploadState();
   const cancelUpload = useCancelStudioUpload();
@@ -639,7 +673,9 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                               title={
                                 item.watchHref
                                   ? "Assistir vídeo"
-                                  : "Vídeo indisponível na página de assistir"
+                                  : item.warnings.includes("missing-category")
+                                    ? "Vincule uma subcategoria para habilitar a página de assistir"
+                                    : "Vídeo indisponível na página de assistir"
                               }
                             >
                               <IconPlayerPlay
@@ -657,16 +693,41 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                             >
                               <IconTrash aria-hidden="true" />
                             </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              aria-label={`Mais ações para ${item.title}`}
-                            >
-                              <IconDotsVertical
-                                aria-hidden="true"
-                                className="size-4.5"
-                              />
-                            </Button>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                render={
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    aria-label={`Mais ações para ${item.title}`}
+                                  />
+                                }
+                              >
+                                <IconDotsVertical aria-hidden="true" />
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent
+                                align="start"
+                                className="min-w-44"
+                              >
+                                <DropdownMenuGroup>
+                                  <DropdownMenuItem
+                                    disabled={
+                                      !item.watchHref || sharingId !== null
+                                    }
+                                    onClick={() => void shareVideo(item)}
+                                    title={
+                                      !item.watchHref
+                                        ? "O vídeo precisa ter uma página de assistir para ser compartilhado"
+                                        : undefined
+                                    }
+                                  >
+                                    <IconShare3 aria-hidden="true" />
+                                    Compartilhar
+                                  </DropdownMenuItem>
+                                </DropdownMenuGroup>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </div>
                         ) : null}
                       </div>
