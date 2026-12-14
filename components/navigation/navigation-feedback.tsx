@@ -13,13 +13,7 @@ import {
   useState,
   useTransition,
 } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
+import { Progress } from "@/components/ui/progress";
 
 type NavigationFeedback = {
   navigate: (action: () => void) => void;
@@ -68,31 +62,14 @@ export function NavigationFeedbackProvider({
       <Suspense fallback={null}>
         <NavigationLocation onCommit={onCommit} />
       </Suspense>
-      <Dialog
-        open={routerPending || historyPending}
-        disablePointerDismissal
-        onOpenChange={(_open, event) => event.cancel()}
-      >
-        <DialogContent
-          showCloseButton={false}
-          finalFocus={false}
-          overlayClassName="bg-black/35 supports-backdrop-filter:backdrop-blur-sm motion-reduce:animate-none"
-          className="flex w-48 flex-col items-center gap-3 p-6 text-center motion-reduce:animate-none"
-        >
-          <Spinner
-            className="size-8 text-primary motion-reduce:animate-none"
-            aria-hidden="true"
-            role="presentation"
-            aria-label={undefined}
-          />
-          <DialogTitle className="text-sm font-medium">
-            Carregando página…
-          </DialogTitle>
-          <DialogDescription className="sr-only">
-            Aguarde enquanto abrimos a página solicitada.
-          </DialogDescription>
-        </DialogContent>
-      </Dialog>
+      {(routerPending || historyPending) && (
+        <Progress
+          value={null}
+          aria-label="Carregando página"
+          aria-valuetext="Abrindo a próxima página"
+          className="page-navigation-progress pointer-events-none fixed inset-x-0 top-0 z-[100] h-[3px] gap-0 [&_[data-slot=progress-track]]:h-full [&_[data-slot=progress-track]]:rounded-none [&_[data-slot=progress-track]]:bg-transparent [&_[data-slot=progress-indicator]]:w-full [&_[data-slot=progress-indicator]]:origin-left [&_[data-slot=progress-indicator]]:transition-none"
+        />
+      )}
     </NavigationContext.Provider>
   );
 }

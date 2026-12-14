@@ -73,8 +73,8 @@ for (const mobile of [false, true]) {
           await page
             .getByRole("link", { name: "Biblioteca", exact: true })
             .click();
-          const loading = page.getByRole("dialog", {
-            name: "Carregando página…",
+          const loading = page.getByRole("progressbar", {
+            name: "Carregando página",
           });
           await expect(loading).toBeVisible();
           release();
@@ -89,7 +89,7 @@ for (const mobile of [false, true]) {
       });
     }
 
-    test("troca de página mostra spinner e o libera após concluir", async ({
+    test("troca de página mostra barra superior sem bloquear o conteúdo", async ({
       page,
     }) => {
       await page.goto(`${origin}/admin/usuarios`);
@@ -110,18 +110,26 @@ for (const mobile of [false, true]) {
       );
       try {
         await create.click();
-        const loading = page.getByRole("dialog", {
-          name: "Carregando página…",
+        const loading = page.getByRole("progressbar", {
+          name: "Carregando página",
         });
         await expect(loading).toBeVisible();
-        await expect(page.locator('[data-slot="spinner"]')).toBeVisible();
-        const backdrop = page.locator('[data-slot="dialog-overlay"]').last();
-        await expect(backdrop).toBeVisible();
+        await expect(loading).not.toHaveAttribute("aria-valuenow");
+        const bounds = await loading.boundingBox();
+        expect(bounds?.y).toBe(0);
+        expect(bounds?.height).toBe(3);
+        expect(bounds?.width).toBe(page.viewportSize()?.width);
+        await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCount(
+          0,
+        );
+        await expect(
+          page.getByRole("button", { name: /menu lateral/ }),
+        ).toBeEnabled();
         expect(
-          await backdrop.evaluate(
-            (element) => getComputedStyle(element).backdropFilter,
+          await loading.evaluate(
+            (node) => getComputedStyle(node).pointerEvents,
           ),
-        ).toContain("blur");
+        ).toBe("none");
         release();
         await page.waitForURL("**/admin/usuarios/novo");
         await expect(loading).not.toBeVisible();
@@ -138,7 +146,7 @@ for (const mobile of [false, true]) {
       }
     });
 
-    test("filtro de dados usa skeleton sem bloquear a página com spinner", async ({
+    test("filtro de dados usa skeleton sem ativar a barra de navegação", async ({
       page,
     }) => {
       await page.goto(`${origin}/studio/biblioteca`);
@@ -171,7 +179,7 @@ for (const mobile of [false, true]) {
           skeleton.locator('[data-slot="skeleton"]').first(),
         ).toBeVisible();
         await expect(
-          page.getByRole("dialog", { name: "Carregando página…" }),
+          page.getByRole("progressbar", { name: "Carregando página" }),
         ).toHaveCount(0);
         const loaded = page.waitForResponse(
           (response) =>

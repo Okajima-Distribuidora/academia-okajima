@@ -2021,3 +2021,32 @@ html.lenis body {
 .shorts-comments button:not(:disabled):not([aria-disabled="true"]) {
   cursor: pointer;
 }
+
+/* Navigation is indeterminate: motion signals activity, never a measured percentage. */
+.page-navigation-progress [data-slot="progress-indicator"] {
+  animation:
+    page-navigation-advance 8s cubic-bezier(0.16, 1, 0.3, 1) both,
+    page-navigation-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes page-navigation-advance {
+  from {
+    transform: scaleX(0.08);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+
+@keyframes page-navigation-pulse {
+  50% {
+    opacity: 0.65;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-navigation-progress [data-slot="progress-indicator"] {
+    animation: none;
+    transform: scaleX(1);
+  }
+}
