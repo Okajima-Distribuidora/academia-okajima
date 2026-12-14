@@ -1,9 +1,23 @@
 "use client";
 
+import { IconMenu2, IconSearch, IconVideoPlus } from "@tabler/icons-react";
+import { ArrowUpFromLine, SquarePen } from "lucide-react";
+import Image from "next/image";
+import { usePathname, useSearchParams } from "next/navigation";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import studioIcon from "@/app/icon.png";
-import { AdminSidebar } from "@/components/admin/layout/admin-sidebar";
 import { AcademyWordmark } from "@/components/academy-wordmark";
+import { AdminSidebar } from "@/components/admin/layout/admin-sidebar";
 import { LibrarySidebar } from "@/components/library/sidebar";
+import Link from "@/components/navigation/app-link";
+import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import { StudioSidebar } from "@/components/studio/layout/studio-sidebar";
 import { StudioSidebarStateProvider } from "@/components/studio/layout/studio-sidebar-context";
 import {
@@ -21,23 +35,14 @@ import {
 import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { HomeCategory, HomeCategoryNavigation } from "@/lib/home/catalog";
+import {
+  createPlaybackSidebarState,
+  playbackSidebarKey,
+  updatePlaybackSidebarState,
+} from "@/lib/home/playback-sidebar";
 import type { LibraryFolder } from "@/lib/library/contracts";
 import type { StudioCategory } from "@/lib/studio/categories/types";
 import { cn } from "@/lib/utils";
-import { IconMenu2, IconSearch, IconVideoPlus } from "@tabler/icons-react";
-import { ArrowUpFromLine, SquarePen } from "lucide-react";
-import Image from "next/image";
-import Link from "@/components/navigation/app-link";
-import { usePathname } from "next/navigation";
-import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
-import {
-  type CSSProperties,
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
 import { CategoryFilter } from "./category-filter";
 import { HomeSearch } from "./home-search";
 import { HomeSidebar } from "./home-sidebar";
@@ -60,11 +65,7 @@ function MenuToggle() {
       aria-expanded={expanded}
       onClick={toggleSidebar}
     >
-      <IconMenu2
-        aria-hidden="true"
-        className="size-5 md:size-4"
-        stroke={1.7}
-      />
+      <IconMenu2 aria-hidden="true" className="size-5 md:size-4" stroke={1.7} />
     </Button>
   );
 }
@@ -259,6 +260,21 @@ export function HomeShell({
   isStudioAdmin: boolean;
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const playbackKey = playbackSidebarKey(pathname, searchParams.get("v"));
+  const [sidebar, setSidebar] = useState(() =>
+    createPlaybackSidebarState(playbackKey),
+  );
+  // Reset in the same render as the route change, so both SSR and video-to-video
+  // navigation start collapsed. Manual expansion belongs only to this video.
+  let currentSidebar = sidebar;
+  if (sidebar.routeKey !== playbackKey) {
+    currentSidebar = updatePlaybackSidebarState(sidebar, {
+      type: "route",
+      key: playbackKey,
+    });
+    setSidebar(currentSidebar);
+  }
   const router = useRouter();
   const [shortsPending, startShortsTransition] = useTransition();
   const isStudio = pathname.startsWith("/studio");
@@ -269,6 +285,18 @@ export function HomeShell({
       <TooltipProvider delay={200}>
         <StudioSidebarStateProvider>
           <SidebarProvider
+            open={currentSidebar.open}
+            onOpenChange={(open) =>
+              setSidebar((state) =>
+                updatePlaybackSidebarState(state, { type: "desktop", open }),
+              )
+            }
+            openMobile={currentSidebar.openMobile}
+            onOpenMobileChange={(open) =>
+              setSidebar((state) =>
+                updatePlaybackSidebarState(state, { type: "mobile", open }),
+              )
+            }
             className="home-shell flex-col"
             style={
               {

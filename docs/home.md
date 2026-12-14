@@ -27,6 +27,8 @@ rankings ou alteração do banco.
 ## Comportamentos
 
 - Desktop: sidebar de 240 px, recolhível para 72 px com ícones e tooltips; botão do cabeçalho e atalho Ctrl/Cmd+B.
+- Ao entrar em `/categoria-…/watch?v=…`, a sidebar começa recolhida. Abrir outro vídeo volta a recolhê-la, inclusive se o menu estava expandido manualmente. A expansão manual vale para o vídeo atual; sair do player restaura a preferência da listagem. O menu móvel também fecha ao entrar ou trocar de vídeo.
+- Sob o player, os atalhos Análises e Editar vídeo ficam junto à identificação da categoria e aparecem apenas para administradores. Reações e Compartilhar formam um grupo separado. O compartilhamento reutiliza o diálogo dos Shorts e gera o link canônico do vídeo, sem parâmetros de reprodução automática.
 - Celular, abaixo de 768 px: menu em Sheet sobre o conteúdo, com título acessível, fechamento por botão/Escape/overlay. A escolha de um destino fecha o menu.
 - Abaixo de 768 px, a pesquisa começa como botão de lupa de 32 px, do mesmo tamanho visual do avatar. Ao abrir, o campo aparece em uma faixa abaixo da linha de 60 px do topo, mantendo logo, menu, lupa e avatar visíveis. Tocar novamente na lupa ou pressionar Escape fecha o campo e devolve o foco ao botão; o texto digitado é preservado ao reabrir. No desktop o campo permanece visível; voltar ao tamanho móvel recolhe a pesquisa novamente.
 - Menu lateral e avatar no topo têm hover circular visível nos dois temas; a lupa também realça ao passar o mouse. O botão de pesquisa fica contido no contorno arredondado do campo, sem a margem negativa padrão do addon.

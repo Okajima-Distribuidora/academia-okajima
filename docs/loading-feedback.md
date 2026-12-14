@@ -2,23 +2,25 @@
 
 - Use `AppLink` de `components/navigation/app-link` para links da aplicação.
   Ele preserva prefetch, refs, `replace`, `scroll`, cliques modificados e
-  cancelamento por `onNavigate`. Âncoras na página não abrem o spinner.
+  cancelamento por `onNavigate`. Âncoras na página não ativam a barra.
 - Para navegação por código, use `useFeedbackRouter` de
   `components/navigation/navigation-feedback`. As transições React controlam
-  a duração do spinner; não há timeout simulando conclusão.
+  a duração da barra; não há timeout simulando conclusão.
 - O provider permanece no layout raiz. Assim, fechar a sidebar móvel não
-  desmonta o estado de navegação. O diálogo escurece e desfoca a página,
-  impede cliques repetidos e identifica o carregamento para leitores de tela.
+  desmonta o estado de navegação. Uma barra de 3 px na cor primária aparece
+  no topo, sem overlay, desfoque, captura de foco ou bloqueio de cliques.
+  O indicador é indeterminado e tem nome acessível; sua animação não representa
+  porcentagem medida. Ele desaparece quando a transição termina.
 - `loading.tsx` e boundaries `Suspense` com chave de filtros exibem skeletons
   enquanto Server Components aguardam dados. As boundaries da Biblioteca e
   de Usuários também reiniciam quando a consulta muda.
 - Queries clientes usam skeletons locais no primeiro carregamento ou na
   troca de filtros. Revalidações em segundo plano e polling preservam o
-  conteúdo disponível; não conecte `useIsFetching` ao spinner de navegação.
+  conteúdo disponível; não conecte `useIsFetching` à barra de navegação.
 - `router.refresh()` permanece local ao fluxo de atualização. `push` e
   `replace` usam transições React. Voltar/avançar (inclusive do navegador)
   usam `popstate` para iniciar o feedback e a URL confirmada pelo Next para
-  encerrá-lo. Mudanças apenas da âncora não abrem o spinner.
+  encerrá-lo. Mudanças apenas da âncora não ativam a barra.
 - Animações decorativas respeitam `prefers-reduced-motion`.
 
 Verificação no ambiente local:

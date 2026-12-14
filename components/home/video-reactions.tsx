@@ -14,6 +14,11 @@ import {
   ButtonGroupSeparator,
 } from "@/components/ui/button-group";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   nextVideoReaction,
   type VideoReaction,
   type VideoReactionState,
@@ -136,53 +141,61 @@ export function VideoReactions({
 
   return (
     <ButtonGroup
-      className={cn(
-        "watch-reaction-group",
-        vertical && "shorts-reaction-group",
-      )}
-      orientation={vertical ? "vertical" : "horizontal"}
+      className="shrink-0 overflow-hidden rounded-full has-focus-visible:ring-2 has-focus-visible:ring-ring"
       aria-label="Avaliar vídeo"
     >
-      <Button
-        type="button"
-        variant="secondary"
-        size="lg"
-        className={cn(
-          "watch-reaction-like",
-          reaction === "like" && "watch-reaction-selected",
-        )}
-        aria-pressed={reaction === "like"}
-        aria-label="Gostei"
-        disabled={isSaving}
-        onClick={() => submitReaction("like")}
-      >
-        {reaction === "like" ? (
-          <IconThumbUpFilled data-icon="inline-start" aria-hidden="true" />
-        ) : (
-          <IconThumbUp data-icon="inline-start" aria-hidden="true" />
-        )}
-        {formatLikes(likesCount)}
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              type="button"
+              variant={reaction === "like" ? "default" : "secondary"}
+              size="lg"
+              className="h-11 min-w-20 px-4"
+              aria-pressed={reaction === "like"}
+              aria-label="Gostei"
+              disabled={isSaving}
+              onClick={() => submitReaction("like")}
+            />
+          }
+        >
+          {reaction === "like" ? (
+            <IconThumbUpFilled data-icon="inline-start" aria-hidden="true" />
+          ) : (
+            <IconThumbUp data-icon="inline-start" aria-hidden="true" />
+          )}
+          <span className="tabular-nums">{formatLikes(likesCount)}</span>
+        </TooltipTrigger>
+        <TooltipContent>
+          {reaction === "like" ? "Remover gostei" : "Gostei"}
+        </TooltipContent>
+      </Tooltip>
       <ButtonGroupSeparator />
-      <Button
-        type="button"
-        variant="secondary"
-        size="icon-lg"
-        className={cn(
-          "watch-reaction-dislike",
-          reaction === "dislike" && "watch-reaction-selected",
-        )}
-        aria-pressed={reaction === "dislike"}
-        aria-label="Não gostei"
-        disabled={isSaving}
-        onClick={() => submitReaction("dislike")}
-      >
-        {reaction === "dislike" ? (
-          <IconThumbDownFilled aria-hidden="true" />
-        ) : (
-          <IconThumbDown aria-hidden="true" />
-        )}
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              type="button"
+              variant={reaction === "dislike" ? "default" : "secondary"}
+              size="icon-lg"
+              className="size-11"
+              aria-pressed={reaction === "dislike"}
+              aria-label="Não gostei"
+              disabled={isSaving}
+              onClick={() => submitReaction("dislike")}
+            />
+          }
+        >
+          {reaction === "dislike" ? (
+            <IconThumbDownFilled aria-hidden="true" />
+          ) : (
+            <IconThumbDown aria-hidden="true" />
+          )}
+        </TooltipTrigger>
+        <TooltipContent>
+          {reaction === "dislike" ? "Remover não gostei" : "Não gostei"}
+        </TooltipContent>
+      </Tooltip>
     </ButtonGroup>
   );
 }
