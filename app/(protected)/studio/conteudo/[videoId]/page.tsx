@@ -14,6 +14,7 @@ import {
   updateStudioVideoPrivacy,
 } from "@/lib/studio/content";
 import { updateStudioVideoCategories } from "@/lib/studio/content/categories";
+import { VideoCategoryRequiredError } from "@/lib/studio/content/category-privacy";
 import { FeaturedPrivacyConfirmationError } from "@/lib/studio/content/featured-privacy";
 
 export const metadata: Metadata = {
@@ -160,7 +161,8 @@ async function VideoEditorPageContent({
       return {
         ok: false,
         message:
-          error instanceof FeaturedPrivacyConfirmationError
+          error instanceof FeaturedPrivacyConfirmationError ||
+          error instanceof VideoCategoryRequiredError
             ? error.message
             : "Não foi possível salvar a privacidade.",
       };

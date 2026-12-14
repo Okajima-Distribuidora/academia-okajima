@@ -8,7 +8,7 @@ import {
   getStudioVisibilityLabel,
   updateStudioVideoPrivacy,
 } from "@/lib/studio/content";
-
+import { VideoCategoryRequiredError } from "@/lib/studio/content/category-privacy";
 import { FeaturedPrivacyConfirmationError } from "@/lib/studio/content/featured-privacy";
 
 const visibilityRequestSchema = z.object({
@@ -60,7 +60,10 @@ export async function PATCH(
       Number(actor.id),
     );
   } catch (error) {
-    if (error instanceof FeaturedPrivacyConfirmationError)
+    if (
+      error instanceof FeaturedPrivacyConfirmationError ||
+      error instanceof VideoCategoryRequiredError
+    )
       return Response.json({ message: error.message }, { status: 409 });
 
     throw error;

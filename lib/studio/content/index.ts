@@ -25,6 +25,7 @@ import {
   getStudioVideoWarnings,
   type StudioVideoWarning,
 } from "@/lib/studio/content/warnings";
+import { hasActiveFeaturedCategory } from "@/lib/studio/featured/category-eligibility";
 import {
   lockFeaturedSelection,
   reconcileFeaturedSelection,
@@ -35,6 +36,11 @@ import {
   listVimeoVideoThumbnails,
   type VimeoVideoThumbnail,
 } from "@/lib/vimeo/videos";
+import {
+  requiresVideoCategory,
+  VideoCategoryRequiredError,
+} from "./category-privacy";
+import { privatizeUncategorizedVideos } from "./category-privacy-server";
 import {
   type FeaturedPrivacyDecision,
   featuredPrivacyUpdate,
@@ -51,6 +57,7 @@ export type {
 } from "@/lib/studio/content/contracts";
 
 export interface StudioVideoDetails {
+  requiresCategory: boolean;
   thumbnailCacheStale: boolean;
   watchHref: string | null;
   id: number;
@@ -179,6 +186,7 @@ export async function listStudioContent(
       "videos.publication_date",
       "videos.views",
       "videos.privacy",
+      "videos.is_short",
       "videos.featured",
       "videos.approved",
       "videos.active",
@@ -269,6 +277,10 @@ export async function listStudioContent(
         description: description || "Sem descrição",
         duration: video.duration.trim(),
         privacy: normalizeEditablePrivacy(video.privacy),
+        requiresCategory: requiresVideoCategory(
+          type === "shorts",
+          categories.has(video.id),
+        ),
         featured: video.featured,
         visibilityLabel: isPending
           ? "Pendente"
@@ -296,7 +308,7 @@ export async function listStudioContent(
         readyAt: video.ready_at?.toISOString() ?? null,
         cancelledAt: video.cancelled_at?.toISOString() ?? null,
         warnings: getStudioVideoWarnings({
-          hasCategory: Number(video.categoryLinks ?? 0) > 0,
+          hasCategory: type === "shorts" || categories.has(video.id),
           description,
         }),
       };
@@ -325,7 +337,8 @@ export async function updateStudioVideoPrivacy(
       await reconcileFeaturedSelection(trx);
       const video = await trx
         .selectFrom("videos")
-        .select(["id", "featured", "privacy"])
+        .select(["id", "featured", "privacy", "is_short"])
+        .select((eb) => hasActiveFeaturedCategory(eb).as("hasCategory"))
         .where("video_id", "=", publicId)
         .where("converted", "!=", 2)
         .where("is_movie", "=", 0)
@@ -334,6 +347,13 @@ export async function updateStudioVideoPrivacy(
         .executeTakeFirst();
 
       if (!video) return false;
+
+      if (
+        privacy !== 1 &&
+        requiresVideoCategory(video.is_short === 1, Boolean(video.hasCategory))
+      ) {
+        throw new VideoCategoryRequiredError();
+      }
 
       const before = await videoSnapshot(trx, video.id);
       await trx
@@ -392,6 +412,7 @@ export async function getStudioVideoDetails(
       "videos.views",
       "videos.privacy",
       "videos.featured",
+      "videos.is_short",
       "videos.approved",
       "videos.active",
     ])
@@ -489,6 +510,10 @@ export async function getStudioVideoDetails(
     description,
     duration: video.duration.trim(),
     privacy: normalizeEditablePrivacy(video.privacy),
+    requiresCategory: requiresVideoCategory(
+      video.is_short === 1,
+      Boolean(watchCategory),
+    ),
     featured: video.featured,
     visibilityLabel: getStudioVisibilityLabel(video.privacy),
     dateLabel: formatStudioContentDate(date),
@@ -519,7 +544,7 @@ export async function getStudioVideoDetails(
       subcategoryName: decodeLegacyText(category.subcategoryName.trim()),
     })),
     warnings: getStudioVideoWarnings({
-      hasCategory: Boolean(selectedSubcategory),
+      hasCategory: video.is_short === 1 || Boolean(watchCategory),
       description,
     }),
   };
@@ -637,8 +662,6 @@ export async function updateStudioVideoDetails(
       .where("id", "=", video.id)
       .executeTakeFirst();
 
-    await reconcileFeaturedSelection(trx);
-
     if (shouldUpdateSubcategory) {
       await trx
         .deleteFrom("academy_video_subcategories")
@@ -656,6 +679,8 @@ export async function updateStudioVideoDetails(
           .executeTakeFirst();
       }
     }
+    await privatizeUncategorizedVideos(trx, [video.id], actorId);
+    await reconcileFeaturedSelection(trx);
     await auditVideoChange(trx, video.id, actorId, "details", before);
   });
 }

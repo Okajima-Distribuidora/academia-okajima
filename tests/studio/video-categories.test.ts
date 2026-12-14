@@ -29,7 +29,11 @@ function fixture() {
         async executeTakeFirst() {
           return { id: 10 };
         },
+        async executeTakeFirstOrThrow() {
+          return { id: 1 };
+        },
         async execute() {
+          if (table === "videos") return [];
           return table === "academy_subcategories"
             ? [{ id: 1 }, { id: 2 }, { id: 99 }]
             : [{ subcategory_id: 1 }, { subcategory_id: 99 }];

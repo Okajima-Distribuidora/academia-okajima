@@ -5,6 +5,7 @@ export type StudioContentType = "videos" | "shorts";
 export type StudioVideoPrivacy = 0 | 1 | 2;
 
 export interface StudioContentItem {
+  requiresCategory: boolean;
   id: number;
   publicId: string;
   title: string;

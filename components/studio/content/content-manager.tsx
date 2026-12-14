@@ -53,6 +53,7 @@ import {
 } from "@/components/ui/empty";
 import {
   Field,
+  FieldDescription,
   FieldLabel,
   FieldLegend,
   FieldSet,
@@ -799,7 +800,9 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                               />
                             )}
                             <span className="truncate">
-                              {item.visibilityLabel}
+                              {item.requiresCategory
+                                ? "Privado · sem categoria"
+                                : item.visibilityLabel}
                             </span>
                           </PopoverTrigger>
                         </HoverCardTrigger>
@@ -835,6 +838,13 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                         </PopoverHeader>
                         <FieldSet className="rounded-lg border p-4">
                           <FieldLegend>Salvar ou publicar</FieldLegend>
+                          {item.requiresCategory && (
+                            <FieldDescription>
+                              Sem categoria ativa, o vídeo fica privado
+                              automaticamente. Vincule uma categoria para poder
+                              publicá-lo.
+                            </FieldDescription>
+                          )}
                           <RadioGroup
                             value={String(selectedPrivacy ?? item.privacy)}
                             onValueChange={(value) => {
@@ -857,9 +867,13 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                                 Privado
                               </FieldLabel>
                             </Field>
-                            <Field orientation="horizontal">
+                            <Field
+                              orientation="horizontal"
+                              data-disabled={item.requiresCategory || undefined}
+                            >
                               <RadioGroupItem
                                 value="0"
+                                disabled={item.requiresCategory}
                                 id={`content-visibility-public-${item.id}`}
                               />
                               <FieldLabel

@@ -1,11 +1,18 @@
 import "server-only";
-
+import type { Kysely } from "kysely";
+import { getDb } from "@/lib/db";
 import { getPrisma } from "@/lib/db/prisma";
+import type { Database } from "@/lib/db/types";
 import type {
   CategoryEditState,
   StudioCategory,
   StudioCategoryDetails,
 } from "@/lib/studio/categories/types";
+import { privatizeUncategorizedVideos } from "@/lib/studio/content/category-privacy-server";
+import {
+  lockFeaturedSelection,
+  reconcileFeaturedSelection,
+} from "@/lib/studio/featured/replacements";
 
 export function slugifyCategoryName(value: string): string {
   const slug = value
@@ -140,6 +147,7 @@ export async function getStudioCategory(
 export async function updateStudioCategory(
   id: number,
   formData: FormData,
+  db?: Kysely<Database>,
 ): Promise<CategoryEditState> {
   const name = requiredText(formData, "name");
   const description = optionalText(formData, "description");
@@ -166,11 +174,25 @@ export async function updateStudioCategory(
     };
   }
   // Keep the public slug and all existing video/subcategory relationships stable.
-  const result = await getPrisma().academy_categories.updateMany({
-    where: { id },
-    data: { name, description, is_active: status === "active" },
+  const result = await (db ?? getDb()).transaction().execute(async (tx) => {
+    await lockFeaturedSelection(tx);
+    const result = await tx
+      .updateTable("academy_categories")
+      .set({
+        name,
+        description,
+        is_active: status === "active" ? 1 : 0,
+        updated_at: new Date(),
+      })
+      .where("id", "=", id)
+      .executeTakeFirst();
+    if (status === "inactive" && Number(result.numUpdatedRows) > 0) {
+      await privatizeUncategorizedVideos(tx);
+      await reconcileFeaturedSelection(tx);
+    }
+    return result;
   });
-  return result.count > 0
+  return Number(result.numUpdatedRows) > 0
     ? { status: "success", message: "Categoria atualizada com sucesso." }
     : { status: "error", message: "Categoria não encontrada." };
 }
@@ -199,6 +221,7 @@ export async function createStudioSubcategory(
 export async function updateStudioSubcategory(
   categoryId: number,
   formData: FormData,
+  db?: Kysely<Database>,
 ): Promise<CategoryEditState> {
   const subcategoryId = Number(requiredText(formData, "subcategoryId"));
   const name = requiredText(formData, "name");
@@ -230,11 +253,26 @@ export async function updateStudioSubcategory(
     };
 
   // Keep the public slug, category and existing video/library links stable.
-  const result = await getPrisma().academy_subcategories.updateMany({
-    where: { id: subcategoryId, category_id: categoryId },
-    data: { name, description, is_active: status === "active" },
+  const result = await (db ?? getDb()).transaction().execute(async (tx) => {
+    await lockFeaturedSelection(tx);
+    const result = await tx
+      .updateTable("academy_subcategories")
+      .set({
+        name,
+        description,
+        is_active: status === "active" ? 1 : 0,
+        updated_at: new Date(),
+      })
+      .where("id", "=", subcategoryId)
+      .where("category_id", "=", categoryId)
+      .executeTakeFirst();
+    if (status === "inactive" && Number(result.numUpdatedRows) > 0) {
+      await privatizeUncategorizedVideos(tx);
+      await reconcileFeaturedSelection(tx);
+    }
+    return result;
   });
-  return result.count > 0
+  return Number(result.numUpdatedRows) > 0
     ? { status: "success", message: "Subcategoria atualizada com sucesso." }
     : { status: "error", message: "Subcategoria não encontrada." };
 }

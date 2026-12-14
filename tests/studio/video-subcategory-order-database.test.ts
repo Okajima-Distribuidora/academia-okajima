@@ -27,6 +27,16 @@ test("subcategory order: migration, persistence, retry, isolation, conflicts and
     }),
   });
   try {
+    await sql`CREATE TEMPORARY TABLE config (id INT PRIMARY KEY AUTO_INCREMENT, name VARCHAR(64), value VARCHAR(64)) ENGINE=InnoDB`.execute(
+      db,
+    );
+    await sql`INSERT INTO config (name,value) VALUES ('home_featured_write_lock','1')`.execute(
+      db,
+    );
+    await sql`CREATE TEMPORARY TABLE academy_categories (id INT PRIMARY KEY, is_active INT DEFAULT 1) ENGINE=InnoDB`.execute(
+      db,
+    );
+    await sql`INSERT INTO academy_categories (id) VALUES (3),(4)`.execute(db);
     // TEMPORARY tables shadow actual data on this exclusive connection.
     await sql`CREATE TEMPORARY TABLE academy_subcategories (id INT PRIMARY KEY, category_id INT, is_active INT DEFAULT 1, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB`.execute(
       db,
@@ -44,6 +54,9 @@ test("subcategory order: migration, persistence, retry, isolation, conflicts and
       db,
     );
     await sql`INSERT INTO videos(id,time,is_short) VALUES (10,300,0),(11,200,0),(12,100,0),(13,400,1),(14,500,0),(20,100,0)`.execute(
+      db,
+    );
+    await sql`ALTER TABLE videos ADD privacy INT DEFAULT 1, ADD converted INT DEFAULT 1, ADD is_movie INT DEFAULT 0, ADD live_time INT DEFAULT 0`.execute(
       db,
     );
     await sql`UPDATE videos SET deleted_at=NOW() WHERE id=14`.execute(db);
