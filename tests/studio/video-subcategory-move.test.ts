@@ -40,6 +40,9 @@ function fixture(
               orderBy() {
                 return query;
               },
+              async executeTakeFirstOrThrow() {
+                return { id: 1 };
+              },
               async executeTakeFirst() {
                 if (table === "videos")
                   return { id: 10, is_short: options.isShort ?? 0 };

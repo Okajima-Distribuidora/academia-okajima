@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Field,
+  FieldDescription,
   FieldLabel,
   FieldLegend,
   FieldSet,
@@ -34,6 +35,7 @@ export function VideoPrivacyField({
   title,
   savePrivacyAction,
   disabled = false,
+  requiresCategory = false,
 }: {
   privacy: number;
   featured: number;
@@ -44,6 +46,7 @@ export function VideoPrivacyField({
     removeFeatured: boolean,
   ) => Promise<{ ok: boolean; message?: string }>;
   disabled?: boolean;
+  requiresCategory?: boolean;
 }) {
   const privacy = String(initialPrivacy);
   const [draftPrivacy, setDraftPrivacy] = useState(privacy);
@@ -135,6 +138,12 @@ export function VideoPrivacyField({
           </PopoverHeader>
           <FieldSet className="rounded-lg border p-4">
             <FieldLegend>Salvar ou publicar</FieldLegend>
+            {requiresCategory && (
+              <FieldDescription>
+                Sem categoria ativa, o vídeo fica privado automaticamente.
+                Vincule uma categoria para poder publicá-lo.
+              </FieldDescription>
+            )}
             <RadioGroup
               disabled={pending}
               value={draftPrivacy}
@@ -145,12 +154,26 @@ export function VideoPrivacyField({
                 <RadioGroupItem value="1" id="privacy-private" />
                 <FieldLabel htmlFor="privacy-private">Privado</FieldLabel>
               </Field>
-              <Field orientation="horizontal">
-                <RadioGroupItem value="2" id="privacy-unlisted" />
+              <Field
+                orientation="horizontal"
+                data-disabled={requiresCategory || undefined}
+              >
+                <RadioGroupItem
+                  value="2"
+                  id="privacy-unlisted"
+                  disabled={requiresCategory}
+                />
                 <FieldLabel htmlFor="privacy-unlisted">Não listado</FieldLabel>
               </Field>
-              <Field orientation="horizontal">
-                <RadioGroupItem value="0" id="privacy-public" />
+              <Field
+                orientation="horizontal"
+                data-disabled={requiresCategory || undefined}
+              >
+                <RadioGroupItem
+                  value="0"
+                  id="privacy-public"
+                  disabled={requiresCategory}
+                />
                 <FieldLabel htmlFor="privacy-public">Público</FieldLabel>
               </Field>
             </RadioGroup>

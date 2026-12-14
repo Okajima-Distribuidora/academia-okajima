@@ -4,6 +4,11 @@ import { auditVideoChange, videoSnapshot } from "@/lib/audit/content";
 import { getDb } from "@/lib/db";
 import type { Database } from "@/lib/db/types";
 import type { StudioVideoSubcategoryMove } from "@/lib/studio/categories/move-contract";
+import {
+  lockFeaturedSelection,
+  reconcileFeaturedSelection,
+} from "@/lib/studio/featured/replacements";
+import { privatizeUncategorizedVideos } from "./category-privacy-server";
 
 export async function updateStudioVideoCategories(
   publicId: string,
@@ -19,6 +24,7 @@ export async function updateStudioVideoCategories(
     throw new Error("Seleção de categorias inválida.");
   const selected = [...new Set(ids)];
   await db.transaction().execute(async (trx) => {
+    await lockFeaturedSelection(trx);
     const video = await trx
       .selectFrom("videos")
       .select("id")
@@ -76,6 +82,9 @@ export async function updateStudioVideoCategories(
           })),
         )
         .execute();
+    if (await privatizeUncategorizedVideos(trx, [video.id], actorId)) {
+      await reconcileFeaturedSelection(trx);
+    }
     await auditVideoChange(trx, video.id, actorId, "categories", before);
   });
 }
@@ -103,6 +112,7 @@ export async function moveStudioVideoSubcategory(
   }
 
   return db.transaction().execute(async (trx) => {
+    await lockFeaturedSelection(trx);
     const video = await trx
       .selectFrom("videos")
       .select(["id", "is_short"])
@@ -175,6 +185,9 @@ export async function moveStudioVideoSubcategory(
         .where("id", "=", move.sourceId)
         .where("is_active", "=", 1)
         .execute();
+    }
+    if (await privatizeUncategorizedVideos(trx, [video.id], actorId)) {
+      await reconcileFeaturedSelection(trx);
     }
     await auditVideoChange(trx, video.id, actorId, "categories:move", before);
     return { changed: true };

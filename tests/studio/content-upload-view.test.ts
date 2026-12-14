@@ -12,6 +12,7 @@ import {
 } from "../../lib/studio/content/upload-view";
 
 const item: StudioContentItem = {
+  requiresCategory: false,
   id: 42,
   publicId: "public-id",
   title: "Vídeo",

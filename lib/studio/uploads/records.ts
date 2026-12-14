@@ -5,6 +5,8 @@ import { auditVideoChange, videoSnapshot } from "@/lib/audit/content";
 
 import { getDb } from "@/lib/db";
 import type { VideoUploadStatus } from "@/lib/db/types";
+import { privatizeUncategorizedVideos } from "@/lib/studio/content/category-privacy-server";
+import { lockFeaturedSelection } from "@/lib/studio/featured/replacements";
 import { removalStatusFor } from "./lifecycle";
 
 type UploadRecordIdentity = {
@@ -46,6 +48,7 @@ export async function createVideoUploadRecord({
           active: 0,
           converted: 0,
           approved: 0,
+          privacy: 1,
           upload_status: "uploading",
           time: Math.floor(now.getTime() / 1000),
           upload_started_at: now,
@@ -127,6 +130,7 @@ export async function transitionVideoUploadStatus({
   await getDb()
     .transaction()
     .execute(async (tx) => {
+      await lockFeaturedSelection(tx);
       const before = await videoSnapshot(tx, databaseVideoId);
       await tx
         .updateTable("videos")
@@ -140,6 +144,7 @@ export async function transitionVideoUploadStatus({
         .where("vimeo", "=", vimeoVideoId)
         .where("upload_status", "in", from)
         .execute();
+      await privatizeUncategorizedVideos(tx, [databaseVideoId]);
       await auditVideoChange(
         tx,
         databaseVideoId,
@@ -250,6 +255,7 @@ export async function updateVideoUploadDetails({
   return getDb()
     .transaction()
     .execute(async (trx) => {
+      await lockFeaturedSelection(trx);
       const before = await videoSnapshot(trx, databaseVideoId);
       const video = await trx
         .selectFrom("videos")
@@ -296,6 +302,7 @@ export async function updateVideoUploadDetails({
           .execute();
       }
 
+      await privatizeUncategorizedVideos(trx, [databaseVideoId], userId);
       await auditVideoChange(trx, databaseVideoId, userId, "details", before);
       return "updated";
     });

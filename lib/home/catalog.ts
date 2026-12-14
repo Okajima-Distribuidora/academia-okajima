@@ -360,7 +360,9 @@ function readyVideosQuery() {
 }
 
 function publicVideosQuery() {
-  return readyVideosQuery().where("privacy", "=", 0);
+  return readyVideosQuery()
+    .where("privacy", "=", 0)
+    .where(hasActiveFeaturedCategory);
 }
 
 function clampInteger(

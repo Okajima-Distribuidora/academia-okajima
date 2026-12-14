@@ -4,6 +4,11 @@ import type { Kysely } from "kysely";
 import { recordVideoEvent } from "@/lib/audit/content";
 import { getDb } from "@/lib/db";
 import type { Database } from "@/lib/db/types";
+import { privatizeUncategorizedVideos } from "@/lib/studio/content/category-privacy-server";
+import {
+  lockFeaturedSelection,
+  reconcileFeaturedSelection,
+} from "@/lib/studio/featured/replacements";
 import {
   type StudioVideoLayout,
   type StudioVideoOrder,
@@ -93,6 +98,7 @@ export async function saveStudioCategoryVideoLayout(
     throw new VideoOrderError("Movimentação inválida.");
 
   return db.transaction().execute(async (tx) => {
+    await lockFeaturedSelection(tx);
     const groupIds = groups.map((group) => group.subcategoryId);
     const subcategories = await tx
       .selectFrom("academy_subcategories")
@@ -228,6 +234,9 @@ export async function saveStudioCategoryVideoLayout(
           .where("id", "=", group.subcategoryId)
           .where("is_active", "=", 1)
           .execute();
+    }
+    if (await privatizeUncategorizedVideos(tx, allIds, actorId)) {
+      await reconcileFeaturedSelection(tx);
     }
     return { changed: true };
   });
