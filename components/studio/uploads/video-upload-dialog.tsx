@@ -12,6 +12,7 @@ import {
   IconChevronUp,
   IconColumns3,
   IconPencil,
+  IconPlus,
   IconUpload,
   IconVideo,
   IconX,
@@ -53,11 +54,6 @@ import {
 } from "@/components/ui/hover-card";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import type { StudioCategory } from "@/lib/studio/categories/types";
 import { selectTusUploadSession } from "@/lib/studio/uploads/resume";
 import { cn } from "@/lib/utils";
@@ -1586,22 +1582,15 @@ export function useVideoUploadState() {
 export function StudioVideoUploadButton() {
   const openDialog = useVideoUploadDialog();
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-lg"
-            className="rounded-full"
-            aria-label="Enviar vídeos"
-            onClick={openDialog}
-          />
-        }
-      >
-        <IconUpload aria-hidden="true" />
-      </TooltipTrigger>
-      <TooltipContent side="bottom">Enviar vídeos</TooltipContent>
-    </Tooltip>
+    <Button
+      type="button"
+      variant="outline-transparent"
+      size="lg"
+      className="rounded-full gap-2 px-3"
+      onClick={openDialog}
+    >
+      <IconPlus data-icon="inline-start" aria-hidden="true" stroke={1.7} />
+      Enviar vídeos
+    </Button>
   );
 }

@@ -1,7 +1,12 @@
 "use client";
 
-import { IconMenu2, IconSearch, IconVideoPlus } from "@tabler/icons-react";
-import { ArrowUpFromLine, SquarePen } from "lucide-react";
+import {
+  IconFileUpload,
+  IconMenu2,
+  IconPlus,
+  IconSearch,
+  IconVideoPlus,
+} from "@tabler/icons-react";
 import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
@@ -20,6 +25,10 @@ import Link from "@/components/navigation/app-link";
 import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import { StudioSidebar } from "@/components/studio/layout/studio-sidebar";
 import { StudioSidebarStateProvider } from "@/components/studio/layout/studio-sidebar-context";
+import {
+  FileUploadDialogProvider,
+  useFileUploadDialog,
+} from "@/components/studio/uploads/file-upload-provider";
 import {
   useVideoUploadDialog,
   VideoUploadDialogProvider,
@@ -79,10 +88,16 @@ function HomeTopbar({
 }) {
   const pathname = usePathname();
   const isStudio = pathname.startsWith("/studio");
+  const isLibrary =
+    pathname === "/studio/biblioteca" ||
+    pathname.startsWith("/studio/biblioteca/");
+  const isContent =
+    pathname === "/studio/conteudo" || pathname.startsWith("/studio/conteudo/");
   const showHomeCategories = pathname === "/" && categories.length > 0;
   const [searchOpen, setSearchOpen] = useState(false);
   const [studioPressed, setStudioPressed] = useState(false);
   const openVideoUploadDialog = useVideoUploadDialog();
+  const openFileUploadDialog = useFileUploadDialog();
   const inputRef = useRef<HTMLInputElement>(null);
   const searchTriggerRef = useRef<HTMLButtonElement>(null);
   const wasSearchOpen = useRef(false);
@@ -174,7 +189,7 @@ function HomeTopbar({
               }
               aria-label="Criar conteúdo"
             >
-              <IconVideoPlus
+              <IconPlus
                 data-icon="inline-start"
                 className="size-5"
                 aria-hidden="true"
@@ -188,20 +203,24 @@ function HomeTopbar({
               className="w-56 rounded-xl p-2"
             >
               <DropdownMenuGroup>
-                <DropdownMenuItem
-                  className="h-9 gap-3 rounded-lg px-3 text-sm font-medium"
-                  onClick={openVideoUploadDialog}
-                >
-                  <ArrowUpFromLine aria-hidden="true" />
-                  Enviar vídeos
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="h-9 gap-3 rounded-lg px-3 text-sm font-medium"
-                  render={<Link href="/studio/biblioteca?enviar=1" />}
-                >
-                  <SquarePen aria-hidden="true" />
-                  Enviar arquivos
-                </DropdownMenuItem>
+                {!isLibrary && (
+                  <DropdownMenuItem
+                    className="h-9 gap-3 rounded-lg px-3 text-sm font-medium"
+                    onClick={openVideoUploadDialog}
+                  >
+                    <IconVideoPlus aria-hidden="true" />
+                    Enviar vídeos
+                  </DropdownMenuItem>
+                )}
+                {!isContent && (
+                  <DropdownMenuItem
+                    className="h-9 gap-3 rounded-lg px-3 text-sm font-medium"
+                    onClick={openFileUploadDialog}
+                  >
+                    <IconFileUpload aria-hidden="true" />
+                    Enviar arquivos
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -282,74 +301,82 @@ export function HomeShell({
 
   return (
     <VideoUploadDialogProvider categories={studioCategories}>
-      <TooltipProvider delay={200}>
-        <StudioSidebarStateProvider>
-          <SidebarProvider
-            open={currentSidebar.open}
-            onOpenChange={(open) =>
-              setSidebar((state) =>
-                updatePlaybackSidebarState(state, { type: "desktop", open }),
-              )
-            }
-            openMobile={currentSidebar.openMobile}
-            onOpenMobileChange={(open) =>
-              setSidebar((state) =>
-                updatePlaybackSidebarState(state, { type: "mobile", open }),
-              )
-            }
-            className="home-shell flex-col"
-            style={
-              {
-                "--sidebar-width": "15rem",
-                "--sidebar-width-icon": "4.5rem",
-              } as CSSProperties
-            }
-          >
-            <a
-              href="#conteudo"
-              className="sr-only focus:not-sr-only focus:p-3 focus:text-primary"
+      <FileUploadDialogProvider
+        categories={studioCategories}
+        enabled={isStudioAdmin}
+      >
+        <TooltipProvider delay={200}>
+          <StudioSidebarStateProvider>
+            <SidebarProvider
+              open={currentSidebar.open}
+              onOpenChange={(open) =>
+                setSidebar((state) =>
+                  updatePlaybackSidebarState(state, { type: "desktop", open }),
+                )
+              }
+              openMobile={currentSidebar.openMobile}
+              onOpenMobileChange={(open) =>
+                setSidebar((state) =>
+                  updatePlaybackSidebarState(state, { type: "mobile", open }),
+                )
+              }
+              className="home-shell flex-col"
+              style={
+                {
+                  "--sidebar-width": "15rem",
+                  "--sidebar-width-icon": "4.5rem",
+                } as CSSProperties
+              }
             >
-              Pular para o conteúdo
-            </a>
-            <HomeTopbar
-              categories={categories.filter((category) =>
-                categoryNavigation.some(
-                  (entry) =>
-                    entry.id === category.id && entry.subcategories.length > 0,
-                ),
-              )}
-              isStudioAdmin={isStudioAdmin}
-            />
-            <div className="flex min-w-0 flex-1">
-              {isAdmin ? (
-                <AdminSidebar name={name} rca={rca} />
-              ) : isStudio ? (
-                <StudioSidebar name={name} rca={rca} />
-              ) : pathname.startsWith("/biblioteca") ? (
-                <LibrarySidebar
-                  folders={libraryNavigation}
-                  name={name}
-                  rca={rca}
-                  isStudioAdmin={isStudioAdmin}
-                />
-              ) : (
-                <HomeSidebar
-                  onNavigateShorts={() => {
-                    startShortsTransition(() => router.push("/?secao=shorts"));
-                  }}
-                  name={name}
-                  rca={rca}
-                  categories={categoryNavigation}
-                  isStudioAdmin={isStudioAdmin}
-                />
-              )}
-              <div className="flex min-w-0 flex-1 flex-col">
-                {shortsPending ? <ShortsPageSkeleton /> : children}
+              <a
+                href="#conteudo"
+                className="sr-only focus:not-sr-only focus:p-3 focus:text-primary"
+              >
+                Pular para o conteúdo
+              </a>
+              <HomeTopbar
+                categories={categories.filter((category) =>
+                  categoryNavigation.some(
+                    (entry) =>
+                      entry.id === category.id &&
+                      entry.subcategories.length > 0,
+                  ),
+                )}
+                isStudioAdmin={isStudioAdmin}
+              />
+              <div className="flex min-w-0 flex-1">
+                {isAdmin ? (
+                  <AdminSidebar name={name} rca={rca} />
+                ) : isStudio ? (
+                  <StudioSidebar name={name} rca={rca} />
+                ) : pathname.startsWith("/biblioteca") ? (
+                  <LibrarySidebar
+                    folders={libraryNavigation}
+                    name={name}
+                    rca={rca}
+                    isStudioAdmin={isStudioAdmin}
+                  />
+                ) : (
+                  <HomeSidebar
+                    onNavigateShorts={() => {
+                      startShortsTransition(() =>
+                        router.push("/?secao=shorts"),
+                      );
+                    }}
+                    name={name}
+                    rca={rca}
+                    categories={categoryNavigation}
+                    isStudioAdmin={isStudioAdmin}
+                  />
+                )}
+                <div className="flex min-w-0 flex-1 flex-col">
+                  {shortsPending ? <ShortsPageSkeleton /> : children}
+                </div>
               </div>
-            </div>
-          </SidebarProvider>
-        </StudioSidebarStateProvider>
-      </TooltipProvider>
+            </SidebarProvider>
+          </StudioSidebarStateProvider>
+        </TooltipProvider>
+      </FileUploadDialogProvider>
     </VideoUploadDialogProvider>
   );
 }

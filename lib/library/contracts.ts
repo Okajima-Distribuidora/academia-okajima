@@ -18,6 +18,8 @@ export interface LibraryFolder {
   }[];
 }
 export interface LibraryFile {
+  fileName?: string | null;
+  mime?: string | null;
   publicationIssues?: LibraryPublicationIssue[];
   privacy?: LibraryPrivacy;
   id: number;

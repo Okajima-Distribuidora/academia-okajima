@@ -4,13 +4,13 @@ import {
   IconCopy,
   IconDotsVertical,
   IconDownload,
+  IconEye,
   IconMessageCircle,
   IconPencil,
-  IconPlayerPlay,
   IconTrash,
 } from "@tabler/icons-react";
-import Link from "@/components/navigation/app-link";
 import { useState } from "react";
+import Link from "@/components/navigation/app-link";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,6 +25,7 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -59,74 +60,41 @@ export function LibraryListActions({ file }: { file: LibraryFile }) {
         className="flex items-center gap-1"
         aria-label={`Ações de ${file.title}`}
       >
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Editar ${file.title}`}
-          title="Detalhes"
-          nativeButton={false}
-          render={<Link href={base} />}
-        >
-          <IconPencil />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Ver análises de ${file.title}`}
-          title="Análises"
-          nativeButton={false}
-          render={<Link href={`${base}?aba=analises`} />}
-        >
-          <IconChartBar />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Ver comentários de ${file.title}`}
-          title="Comentários"
-          nativeButton={false}
-          render={<Link href={`${base}?aba=comentarios`} />}
-        >
-          <IconMessageCircle />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Visualizar ${file.title}`}
-          title="Ver página do arquivo"
-          disabled={!file.versionId || file.archived}
-          nativeButton={false}
-          render={<Link href={`/biblioteca/arquivo/${file.id}`} />}
-        >
-          <IconPlayerPlay />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Excluir ${file.title}`}
-          title="Excluir arquivo"
-          disabled={command.isPending}
-          onClick={() => {
-            setMessage("");
-            setPanel("delete");
-          }}
-        >
-          <IconTrash />
-        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 aria-label={`Mais ações para ${file.title}`}
               />
             }
           >
             <IconDotsVertical />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
+          <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuGroup>
+              <DropdownMenuItem render={<Link href={base} />}>
+                <IconPencil />
+                Editar detalhes
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href={`${base}?aba=analises`} />}>
+                <IconChartBar />
+                Análises
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                render={<Link href={`${base}?aba=comentarios`} />}
+              >
+                <IconMessageCircle />
+                Comentários
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={!file.versionId || file.archived}
+                render={<Link href={`/biblioteca/arquivo/${file.id}`} />}
+              >
+                <IconEye />
+                Visualizar arquivo
+              </DropdownMenuItem>
               <DropdownMenuItem
                 disabled={!file.versionId}
                 render={
@@ -170,6 +138,20 @@ export function LibraryListActions({ file }: { file: LibraryFile }) {
                 render={<Link href={`${base}?aba=categoria`} />}
               >
                 Categorias
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuItem
+                variant="destructive"
+                disabled={command.isPending}
+                onClick={() => {
+                  setMessage("");
+                  setPanel("delete");
+                }}
+              >
+                <IconTrash />
+                Excluir arquivo
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>

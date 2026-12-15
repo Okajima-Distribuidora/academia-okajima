@@ -140,13 +140,16 @@ export function useLibraryUpload(id: number) {
       file,
       kind,
       documentId = id,
+      onTransferProgress,
     }: {
       file: File;
       kind: "pdf" | "cover";
       documentId?: number;
+      onTransferProgress?: (loadedBytes: number) => void;
     }) => {
       validateUploadMetadata(kind, file.type, file.size);
       setProgress(0);
+      onTransferProgress?.(0);
       const authorization = await send({
         action: "upload",
         id: documentId,
@@ -164,8 +167,12 @@ export function useLibraryUpload(id: number) {
         xhr.setRequestHeader("Content-Type", file.type);
         xhr.setRequestHeader("x-upsert", "false");
         xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable)
+          if (e.lengthComputable) {
             setProgress(Math.round((e.loaded / e.total) * 95));
+            onTransferProgress?.(
+              Math.min(file.size, (e.loaded / e.total) * file.size),
+            );
+          }
         };
         xhr.onerror = () =>
           reject(new Error("Falha na conexão durante o envio."));
@@ -179,6 +186,7 @@ export function useLibraryUpload(id: number) {
               );
         xhr.send(file);
       });
+      onTransferProgress?.(file.size);
       await send({
         action: "complete",
         id: documentId,

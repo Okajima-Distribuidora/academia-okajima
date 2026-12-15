@@ -1,10 +1,10 @@
 "use client";
 
 import { IconArrowLeft, IconCategory, IconX } from "@tabler/icons-react";
-import Link from "@/components/navigation/app-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Brand } from "@/components/brand";
 import { UserMenu } from "@/components/home/user-menu";
+import Link from "@/components/navigation/app-link";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -42,6 +42,7 @@ export function LibrarySidebar({
   const pathname = usePathname();
   const categoryId = params.get("category");
   const subcategoryId = params.get("subcategory");
+  const populatedFolders = folders.filter((folder) => folder.count > 0);
   const { isMobile, setOpenMobile } = useSidebar();
   const close = () => {
     if (isMobile) setOpenMobile(false);
@@ -93,7 +94,7 @@ export function LibrarySidebar({
           <SidebarGroupContent>
             <nav aria-label="Categorias da Biblioteca">
               <SidebarMenu className="gap-1">
-                {folders.map((category) => {
+                {populatedFolders.map((category) => {
                   const selected =
                     pathname === "/biblioteca" &&
                     categoryId === String(category.id);
@@ -118,13 +119,23 @@ export function LibrarySidebar({
                         >
                           {category.name}
                         </span>
-                        <span className="ml-auto shrink-0 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
-                          {category.count}
+                        <span
+                          className="ml-auto w-6 shrink-0 text-right text-xs text-muted-foreground tabular-nums group-data-[collapsible=icon]:hidden"
+                          title={`${category.count} ${category.count === 1 ? "arquivo" : "arquivos"}`}
+                        >
+                          <span aria-hidden="true">
+                            {category.count > 9 ? "+9" : category.count}
+                          </span>
+                          <span className="sr-only">
+                            {category.count}{" "}
+                            {category.count === 1 ? "arquivo" : "arquivos"}
+                          </span>
                         </span>
                       </SidebarMenuButton>
                       {category.subcategories.length > 0 && (
                         <SidebarMenuSub
                           aria-label={`Subcategorias de ${category.name}`}
+                          className="mr-0 pr-0"
                         >
                           {category.subcategories.map((sub) => {
                             const active =
@@ -140,6 +151,7 @@ export function LibrarySidebar({
                                   isActive={active}
                                   aria-current={active ? "page" : undefined}
                                   onClick={close}
+                                  className="pr-3.5"
                                 >
                                   <span
                                     className="min-w-0 flex-1 truncate"
@@ -147,8 +159,17 @@ export function LibrarySidebar({
                                   >
                                     {sub.name}
                                   </span>
-                                  <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                                    {sub.count}
+                                  <span
+                                    className="ml-auto w-6 shrink-0 text-right text-xs text-muted-foreground tabular-nums"
+                                    title={`${sub.count} ${sub.count === 1 ? "arquivo" : "arquivos"}`}
+                                  >
+                                    <span aria-hidden="true">
+                                      {sub.count > 9 ? "+9" : sub.count}
+                                    </span>
+                                    <span className="sr-only">
+                                      {sub.count}{" "}
+                                      {sub.count === 1 ? "arquivo" : "arquivos"}
+                                    </span>
                                   </span>
                                 </SidebarMenuSubButton>
                               </SidebarMenuSubItem>

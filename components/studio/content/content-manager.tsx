@@ -25,7 +25,10 @@ import { useFeedbackRouter as useRouter } from "@/components/navigation/navigati
 import { VideoWarningIcons } from "@/components/studio/content/video-warning-icons";
 import { StudioPageHeader } from "@/components/studio/layout/studio-page-header";
 import { StudioPagination } from "@/components/studio/layout/studio-pagination";
-import { useVideoUploadState } from "@/components/studio/uploads/video-upload-dialog";
+import {
+  StudioVideoUploadButton,
+  useVideoUploadState,
+} from "@/components/studio/uploads/video-upload-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -165,6 +168,7 @@ export function ContentManager({
         <StudioPageHeader
           title="Conteúdo do canal"
           description="Gerencie os vídeos e shorts publicados na Academia Okajima."
+          actions={<StudioVideoUploadButton />}
         />
         <Tabs value={activeType} className="-mx-1">
           <TabsList variant="line" className="h-9">

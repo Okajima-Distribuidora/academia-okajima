@@ -133,6 +133,8 @@ export async function libraryCatalog(
         cover: !!post.library_cover_path,
         versionId: version?.id ?? null,
         version: version?.number ?? null,
+        fileName: version?.name ?? null,
+        mime: version?.mime ?? null,
         bytes: version?.bytes ?? 0,
       },
     ];
