@@ -22,6 +22,11 @@
   usam `popstate` para iniciar o feedback e a URL confirmada pelo Next para
   encerrá-lo. Mudanças apenas da âncora não ativam a barra.
 - Animações decorativas respeitam `prefers-reduced-motion`.
+- O login mantém o botão ocupado durante a autenticação e mostra
+  “Redirecionando…” após o sucesso. `useDocumentNavigation` ativa a mesma barra
+  superior para `window.location.replace`, mantendo o feedback até a saída do
+  documento, sem reutilizar o cache da sessão anterior. Erros liberam o formulário
+  para uma nova tentativa.
 
 Verificação no ambiente local:
 
@@ -32,3 +37,8 @@ node --env-file=.env.local node_modules/@playwright/test/cli.js test e2e/navigat
 Os testes exigem `localhost` e o banco `academia_local`. Criam uma sessão curta
 em memória para o administrador local existente; os callbacks de autenticação
 continuam revalidando esse usuário. Não salvam sessões nem alteram cadastros.
+
+`e2e/login-feedback.spec.ts` cobre autenticação pendente, envios duplicados,
+feedback antes da troca de documento e recuperação após credenciais inválidas,
+em desktop e celular. As respostas de autenticação e de destino são simuladas;
+o teste usa a página de login do servidor local e não cria sessões no banco.

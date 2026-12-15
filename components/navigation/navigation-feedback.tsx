@@ -13,10 +13,12 @@ import {
   useState,
   useTransition,
 } from "react";
+import { flushSync } from "react-dom";
 import { Progress } from "@/components/ui/progress";
 
 type NavigationFeedback = {
   navigate: (action: () => void) => void;
+  replaceDocument: (destination: string) => void;
 };
 
 const NavigationContext = createContext<NavigationFeedback | null>(null);
@@ -38,6 +40,17 @@ export function NavigationFeedbackProvider({
 }) {
   const [routerPending, startNavigation] = useTransition();
   const [historyPending, setHistoryPending] = useState(false);
+  const [documentPending, setDocumentPending] = useState(false);
+  const replaceDocument = useCallback((destination: string) => {
+    // Commit feedback before the browser starts replacing this document.
+    flushSync(() => setDocumentPending(true));
+    try {
+      window.location.replace(destination);
+    } catch (error) {
+      setDocumentPending(false);
+      throw error;
+    }
+  }, []);
   const committedLocation = useRef<string | null>(null);
   const onCommit = useCallback((url: string) => {
     committedLocation.current = url;
@@ -54,7 +67,10 @@ export function NavigationFeedbackProvider({
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
-  const value = useMemo(() => ({ navigate: startNavigation }), []);
+  const value = useMemo(
+    () => ({ navigate: startNavigation, replaceDocument }),
+    [replaceDocument],
+  );
 
   return (
     <NavigationContext.Provider value={value}>
@@ -62,7 +78,7 @@ export function NavigationFeedbackProvider({
       <Suspense fallback={null}>
         <NavigationLocation onCommit={onCommit} />
       </Suspense>
-      {(routerPending || historyPending) && (
+      {(routerPending || historyPending || documentPending) && (
         <Progress
           value={null}
           aria-label="Carregando página"
@@ -76,6 +92,16 @@ export function NavigationFeedbackProvider({
 
 export function usePageNavigation() {
   return useContext(NavigationContext)?.navigate;
+}
+
+/** Full reloads after authentication must keep feedback until the document leaves. */
+export function useDocumentNavigation() {
+  const feedback = useContext(NavigationContext);
+  return feedback?.replaceDocument ?? replaceDocument;
+}
+
+function replaceDocument(destination: string) {
+  window.location.replace(destination);
 }
 
 /** Refreshes stay local to the data UI; push/replace/back/forward are navigation. */
