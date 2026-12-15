@@ -26,6 +26,10 @@ rankings ou alteração do banco.
 
 ## Comportamentos
 
+- A home lê os destaques sem executar transações de sincronização. A reconciliação permanece nas alterações do Studio e em sua página de destaques; o cron autenticado `/api/cron/vimeo-reconcile` também a executa após verificar os uploads.
+- Os vídeos das subcategorias são carregados em uma consulta com `UNION ALL`, compatível com MySQL 5.7. Cada ramo mantém o limite de dez vídeos e a ordem por posição, data e ID; os filtros públicos são aplicados antes do limite.
+
+
 - Desktop: sidebar de 240 px, recolhível para 72 px com ícones e tooltips; botão do cabeçalho e atalho Ctrl/Cmd+B.
 - Ao entrar em `/categoria-…/watch?v=…`, a sidebar começa recolhida. Abrir outro vídeo volta a recolhê-la, inclusive se o menu estava expandido manualmente. A expansão manual vale para o vídeo atual; sair do player restaura a preferência da listagem. O menu móvel também fecha ao entrar ou trocar de vídeo.
 - Sob o player, os atalhos Análises e Editar vídeo ficam junto à identificação da categoria e aparecem apenas para administradores. Reações e Compartilhar formam um grupo separado. O compartilhamento reutiliza o diálogo dos Shorts e gera o link canônico do vídeo, sem parâmetros de reprodução automática.
@@ -84,3 +88,15 @@ infraestrutura em `docs/login-local.md` e `docs/plano-autenticacao.md` permanece
 `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`.
 No navegador: login, troca de seção, recolher/expandir, tooltips, pesquisa,
 menu da conta, tema, navegação móvel e logout. Não é teste de reprodução Vimeo.
+
+Validação da consulta em lote no MySQL local, com fixtures em transação revertida:
+
+```powershell
+$env:HOME_CATALOG_TEST_DATABASE = "1"
+node --env-file=.env.local --conditions=react-server --import tsx --test tests/home/catalog-batch-database.test.ts
+Remove-Item Env:HOME_CATALOG_TEST_DATABASE
+```
+
+O teste verifica ordem, limite por subcategoria, elegibilidade pública, vídeos em
+mais de uma pasta e catálogo vazio. Também garante que `getHomeCatalog` executa
+somente leituras, sem iniciar a sincronização dos destaques.
