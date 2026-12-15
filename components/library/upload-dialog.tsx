@@ -2,10 +2,10 @@
 import { IconFileTypePdf, IconX } from "@tabler/icons-react";
 import { ConfigProvider as AntConfigProvider, Input as AntInput } from "antd";
 import Image from "next/image";
-import Link from "@/components/navigation/app-link";
-import { useSearchParams } from "next/navigation";
-import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
+import { usePathname, useSearchParams } from "next/navigation";
 import { type DragEvent, useEffect, useRef, useState } from "react";
+import Link from "@/components/navigation/app-link";
+import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import { UploadDropAnimation } from "@/components/studio/uploads/upload-drop-animation";
 import {
   UploadCategoryStep,
@@ -48,6 +48,7 @@ import {
 } from "@/hooks/queries/use-library";
 import type { LibraryFolder } from "@/lib/library/contracts";
 import { validateUploadMetadata } from "@/lib/library/rules";
+import { libraryTransferProgress } from "@/lib/library/upload-progress";
 import { cn } from "@/lib/utils";
 import { LibraryVisibilityField } from "./file-status-fields";
 import { ThumbnailActions } from "./thumbnail-actions";
@@ -55,9 +56,16 @@ import { LibraryThumbnailDialog } from "./thumbnail-dialog";
 
 const { TextArea: AntTextArea } = AntInput;
 
-export function LibraryUploadDialog({ folders }: { folders: LibraryFolder[] }) {
+export function LibraryUploadDialog({
+  folders,
+  open,
+  onOpenChange: setOpen,
+}: {
+  folders: LibraryFolder[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const [step, setStep] = useState<"details" | "category">("details");
-  const [open, setOpen] = useState(false);
   const [privacy, setPrivacy] = useState<"public" | "unlisted" | "private">(
     "unlisted",
   );
@@ -129,6 +137,7 @@ export function LibraryUploadDialog({ folders }: { folders: LibraryFolder[] }) {
   const [subcategory, setSubcategory] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [stage, setStage] = useState<string | null>(null);
+  const [overallProgress, setOverallProgress] = useState(0);
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   // Keep the draft on retry, so a failed transfer does not create another document.
@@ -138,10 +147,12 @@ export function LibraryUploadDialog({ folders }: { folders: LibraryFolder[] }) {
   const upload = useLibraryUpload(0);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const requested = searchParams.get("enviar") === "1";
+  const pathname = usePathname();
+  const requested =
+    pathname === "/studio/biblioteca" && searchParams.get("enviar") === "1";
   useEffect(() => {
     if (requested) setOpen(true);
-  }, [requested]);
+  }, [requested, setOpen]);
   const [preparingThumbnail, setPreparingThumbnail] = useState(false);
   const busy = stage !== null || preparingThumbnail;
   function completeFileAcceptance() {
@@ -167,6 +178,7 @@ export function LibraryUploadDialog({ folders }: { folders: LibraryFolder[] }) {
       }
       setError(null);
       pdfDone.current = false;
+      setOverallProgress(0);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Arquivo inválido.");
     }
@@ -216,6 +228,7 @@ export function LibraryUploadDialog({ folders }: { folders: LibraryFolder[] }) {
     setError(null);
     documentId.current = null;
     pdfDone.current = false;
+    setOverallProgress(0);
     upload.reset();
     command.reset();
   }
@@ -228,6 +241,32 @@ export function LibraryUploadDialog({ folders }: { folders: LibraryFolder[] }) {
       return;
     }
     setStage("Preparando arquivo…");
+    const candidates = [
+      ...(automaticCover ? [automaticCover] : []),
+      ...customCovers,
+    ];
+    const totalBytes =
+      file.size + candidates.reduce((sum, image) => sum + image.size, 0);
+    let completedBytes =
+      (pdfDone.current ? file.size : 0) +
+      candidates.reduce(
+        (sum, image) =>
+          sum + (uploadedCovers.current.has(image) ? image.size : 0),
+        0,
+      );
+    setOverallProgress(libraryTransferProgress(completedBytes, 0, totalBytes));
+    function trackTransfer(current: File, label: string) {
+      return (loadedBytes: number) => {
+        setOverallProgress(
+          libraryTransferProgress(completedBytes, loadedBytes, totalBytes),
+        );
+        setStage(
+          loadedBytes >= current.size
+            ? `Validando ${label}…`
+            : `Enviando ${label}…`,
+        );
+      };
+    }
     try {
       validateUploadMetadata("pdf", file.type, file.size);
       if (selectedCover)
@@ -251,13 +290,15 @@ export function LibraryUploadDialog({ folders }: { folders: LibraryFolder[] }) {
       });
       if (!pdfDone.current) {
         setStage("Enviando e validando PDF…");
-        await upload.mutateAsync({ file, kind: "pdf", documentId: id });
+        await upload.mutateAsync({
+          file,
+          kind: "pdf",
+          documentId: id,
+          onTransferProgress: trackTransfer(file, "PDF"),
+        });
         pdfDone.current = true;
+        completedBytes += file.size;
       }
-      const candidates = [
-        ...(automaticCover ? [automaticCover] : []),
-        ...customCovers,
-      ];
       for (const [image, uploadId] of uploadedCovers.current) {
         if (!candidates.includes(image)) {
           await command.mutateAsync({ action: "remove-cover", id, uploadId });
@@ -271,15 +312,20 @@ export function LibraryUploadDialog({ folders }: { folders: LibraryFolder[] }) {
           file: image,
           kind: "cover",
           documentId: id,
+          onTransferProgress: trackTransfer(image, "miniatura"),
         });
         uploadedCovers.current.set(image, uploadId);
+        completedBytes += image.size;
       }
+      setStage("Salvando detalhes do arquivo…");
+      setOverallProgress(97);
       if (selectedCover) {
         const uploadId = uploadedCovers.current.get(selectedCover);
         if (uploadId)
           await command.mutateAsync({ action: "select-cover", id, uploadId });
       }
       if (privacy !== "unlisted") {
+        setOverallProgress(99);
         setStage("Publicando arquivo…");
         await command.mutateAsync({
           action: "visibility",
@@ -288,6 +334,7 @@ export function LibraryUploadDialog({ folders }: { folders: LibraryFolder[] }) {
           requestId: crypto.randomUUID(),
         });
       }
+      setOverallProgress(100);
       setOpen(false);
       reset();
       router.push(`/studio/biblioteca/${id}`);
@@ -327,9 +374,10 @@ export function LibraryUploadDialog({ folders }: { folders: LibraryFolder[] }) {
         if (!next && requested) {
           const params = new URLSearchParams(searchParams.toString());
           params.delete("enviar");
-          router.replace(
-            `/studio/biblioteca${params.size ? `?${params}` : ""}`,
-            { scroll: false },
+          window.history.replaceState(
+            null,
+            "",
+            `${pathname}${params.size ? `?${params}` : ""}${window.location.hash}`,
           );
         }
         if (!next && !documentId.current) reset();
@@ -631,17 +679,13 @@ export function LibraryUploadDialog({ folders }: { folders: LibraryFolder[] }) {
             )}
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="min-w-48 flex-1">
-                <Progress value={busy ? upload.progress : 0}>
+                <Progress value={overallProgress}>
                   <ProgressLabel>
                     {busy
-                      ? upload.isPending
-                        ? upload.progress >= 95
-                          ? "Validando arquivo…"
-                          : upload.variables?.kind === "cover"
-                            ? "Enviando capa…"
-                            : "Enviando PDF…"
-                        : stage
-                      : "Pronto para enviar"}
+                      ? stage
+                      : error
+                        ? "Envio interrompido. Tente novamente."
+                        : "Pronto para enviar"}
                   </ProgressLabel>
                   <ProgressValue />
                 </Progress>

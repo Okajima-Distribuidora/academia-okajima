@@ -6,17 +6,18 @@ import {
   IconLayoutGrid,
   IconList,
 } from "@tabler/icons-react";
-import Image from "next/image";
-import Link from "@/components/navigation/app-link";
 import { Fragment, useEffect, useState } from "react";
+import { LibraryItemsSkeleton } from "@/components/loading/page-skeletons";
+import Link from "@/components/navigation/app-link";
 import { StudioPageHeader } from "@/components/studio/layout/studio-page-header";
 import { StudioPagination } from "@/components/studio/layout/studio-pagination";
+import { StudioFileUploadButton } from "@/components/studio/uploads/file-upload-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
-  CardContent,
+  CardAction,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -28,7 +29,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { LibraryItemsSkeleton } from "@/components/loading/page-skeletons";
 import {
   Table,
   TableBody,
@@ -39,12 +39,12 @@ import {
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
-  libraryAssetUrl,
   useLibraryCommand,
   useStudioLibraryCatalog,
 } from "@/hooks/queries/use-library";
 import type { LibraryCatalog, LibraryFile } from "@/lib/library/contracts";
-import { libraryPublicationIssueLabels } from "@/lib/library/publication";
+import { libraryFileExtension } from "@/lib/library/file-extension";
+import { formatLibraryBytes } from "@/lib/library/format";
 import {
   type LibraryStudioFilters,
   type LibraryView,
@@ -55,44 +55,50 @@ import {
   parseLibraryFilters,
   visibilityOptions,
 } from "@/lib/library/studio-filters";
+import { LibraryFilePreview } from "./file-preview";
 import { LibraryVisibilityField } from "./file-status-fields";
 import { LibraryListActions } from "./list-actions";
 import { LibraryFilters } from "./studio-filters";
-import { LibraryUploadDialog } from "./upload-dialog";
 
-function formatDate(value: string | null) {
-  return value
-    ? new Intl.DateTimeFormat("pt-BR", {
-        dateStyle: "short",
-        timeStyle: "short",
-        timeZone: "America/Sao_Paulo",
-      }).format(new Date(value))
-    : "Sem data";
-}
-function formatBytes(bytes: number) {
-  return bytes ? `${Math.ceil(bytes / 1024).toLocaleString("pt-BR")} KB` : "—";
+const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
+  dateStyle: "short",
+  timeZone: "America/Sao_Paulo",
+});
+const timeFormatter = new Intl.DateTimeFormat("pt-BR", {
+  timeStyle: "short",
+  timeZone: "America/Sao_Paulo",
+});
+
+function FileDate({ value }: { value: string | null }) {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime()))
+    return <span className="text-muted-foreground">Sem data</span>;
+  return (
+    <time
+      dateTime={date.toISOString()}
+      className="flex flex-col gap-1 whitespace-nowrap tabular-nums"
+    >
+      <span>{dateFormatter.format(date)}</span>
+      <span className="text-xs text-muted-foreground">
+        {timeFormatter.format(date)}
+      </span>
+    </time>
+  );
 }
 function Visibility({ file }: { file: LibraryFile }) {
   const value = libraryVisibility(file);
   const pending =
     value === "public" && (!file.active || !!file.publicationIssues?.length);
   return (
-    <div className="flex flex-col items-start gap-1">
-      <Badge
-        variant={
-          pending ? "outline" : value === "public" ? "default" : "secondary"
-        }
-      >
-        {pending
-          ? "Publicação pendente"
-          : visibilityOptions.find((option) => option.value === value)?.label}
-      </Badge>
-      {pending && (
-        <span className="text-xs text-muted-foreground">
-          Não aparece na Biblioteca.
-        </span>
-      )}
-    </div>
+    <Badge
+      variant={
+        pending ? "outline" : value === "public" ? "default" : "secondary"
+      }
+    >
+      {pending
+        ? "Publicação pendente"
+        : visibilityOptions.find((option) => option.value === value)?.label}
+    </Badge>
   );
 }
 function ListVisibility({ file }: { file: LibraryFile }) {
@@ -123,27 +129,22 @@ function ListVisibility({ file }: { file: LibraryFile }) {
     </div>
   );
 }
-function Cover({ file }: { file: LibraryFile }) {
-  const [failed, setFailed] = useState(false);
+function Cover({
+  file,
+  expanded = false,
+}: {
+  file: LibraryFile;
+  expanded?: boolean;
+}) {
+  return <LibraryFilePreview file={file} expanded={expanded} />;
+}
+function FileMetadata({ file }: { file: LibraryFile }) {
   return (
-    <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-lg bg-muted">
-      {file.cover && !failed ? (
-        <Image
-          unoptimized
-          src={libraryAssetUrl(file.id, "cover", true)}
-          alt=""
-          fill
-          sizes="(max-width: 640px) 100vw, 320px"
-          className="object-cover object-top"
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <IconFileTypePdf
-          className="size-12 text-muted-foreground"
-          aria-hidden
-        />
-      )}
-    </div>
+    <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+      {file.version
+        ? `${libraryFileExtension(file.fileName, file.mime)?.toUpperCase() ?? "Arquivo"} · ${formatLibraryBytes(file.bytes)}`
+        : "Arquivo pendente"}
+    </span>
   );
 }
 type FileDisplayProps = {
@@ -186,48 +187,35 @@ function FileCards({ files, folders }: FileDisplayProps) {
   return (
     <div className="grid grid-cols-1 gap-5 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
       {files.map((file) => (
-        <Link
-          key={file.id}
-          href={`/studio/biblioteca/${file.id}`}
-          className="group min-w-0 rounded-xl outline-none hover:ring-2 hover:ring-ring/40 focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Card className="h-full">
-            <CardContent>
-              <Cover file={file} />
-            </CardContent>
-            <CardHeader>
-              <CardTitle className="line-clamp-2">{file.title}</CardTitle>
+        <Card key={file.id} className="min-w-0 pt-0">
+          <Link
+            href={`/studio/biblioteca/${file.id}`}
+            aria-label={`Editar ${file.title}`}
+            className="block outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&>div]:rounded-none"
+          >
+            <Cover file={file} expanded />
+          </Link>
+          <CardHeader className="gap-2">
+            <CardTitle className="line-clamp-2" title={file.title}>
+              <Link
+                href={`/studio/biblioteca/${file.id}`}
+                className="break-words outline-none hover:text-primary focus-visible:underline"
+              >
+                {file.title}
+              </Link>
+            </CardTitle>
+            <CardAction>
+              <LibraryListActions file={file} />
+            </CardAction>
+            <div className="col-span-full">
               <SubcategoryBadges file={file} folders={folders} />
-            </CardHeader>
-            <CardContent className="flex-1">
-              <p className="line-clamp-3 text-sm text-muted-foreground">
-                {file.description || "Sem descrição."}
-              </p>
-              {file.privacy === "public" &&
-                !file.archived &&
-                !!file.publicationIssues?.length && (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {file.publicationIssues
-                      .map((issue) => libraryPublicationIssueLabels[issue])
-                      .join(" ")}
-                  </p>
-                )}
-            </CardContent>
-            <CardFooter className="flex flex-wrap justify-between gap-2">
-              <div className="flex flex-col gap-1">
-                <span className="text-xs text-muted-foreground">
-                  {formatDate(file.updatedAt)}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {file.version
-                    ? `PDF · ${formatBytes(file.bytes)}`
-                    : "PDF pendente"}
-                </span>
-              </div>
-              <Visibility file={file} />
-            </CardFooter>
-          </Card>
-        </Link>
+            </div>
+          </CardHeader>
+          <CardFooter className="mt-auto flex-wrap justify-between gap-2">
+            <FileMetadata file={file} />
+            <Visibility file={file} />
+          </CardFooter>
+        </Card>
       ))}
     </div>
   );
@@ -240,21 +228,24 @@ function FileList({ files, folders }: FileDisplayProps) {
     groups.set(group, [...(groups.get(group) ?? []), file]);
   }
   return (
-    <Table className="min-w-6xl table-fixed text-left">
-      <TableHeader className="[&_th:not(:last-child)]:border-r [&_th]:border-border">
+    <Table className="min-w-5xl table-fixed text-left">
+      <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead className="w-[42%] min-w-0 pl-5">Título</TableHead>
-          <TableHead className="w-48">Subcategorias</TableHead>
-          <TableHead className="w-44">Visibilidade</TableHead>
-          <TableHead className="w-40">Data de modificação</TableHead>
-          <TableHead className="w-36">Criação</TableHead>
+          <TableHead className="min-w-0 pl-5">Arquivo</TableHead>
+          <TableHead className="w-44 px-4">Subcategorias</TableHead>
+          <TableHead className="w-48 px-4">Visibilidade</TableHead>
+          <TableHead className="w-32 px-4">Modificação</TableHead>
+          <TableHead className="w-32 px-4">Criação</TableHead>
+          <TableHead className="w-14 pr-5">
+            <span className="sr-only">Ações</span>
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {Array.from(groups, ([group, items]) => (
           <Fragment key={group}>
             <TableRow>
-              <TableCell colSpan={5} className="px-3 py-1">
+              <TableCell colSpan={6} className="bg-muted/30 px-3 py-1">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -278,46 +269,44 @@ function FileList({ files, folders }: FileDisplayProps) {
             </TableRow>
             {!collapsed.includes(group) &&
               items.map((file) => (
-                <TableRow key={file.id} className="group/content-row h-21">
-                  <TableCell className="pl-5">
-                    <div className="flex min-w-0 items-start gap-3">
+                <TableRow key={file.id}>
+                  <TableCell className="py-4 pr-4 pl-5">
+                    <div className="flex min-w-0 items-center gap-3">
                       <Link
                         href={`/studio/biblioteca/${file.id}`}
-                        className="w-28 shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="w-24 shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         aria-label={`Editar ${file.title}`}
                       >
                         <Cover file={file} />
                       </Link>
-                      <div className="flex min-h-14 min-w-0 flex-1 flex-col justify-start gap-1 pt-0.5">
+                      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                         <Link
                           href={`/studio/biblioteca/${file.id}`}
-                          className="line-clamp-1 text-sm font-semibold hover:underline focus-visible:underline focus-visible:outline-none"
+                          className="line-clamp-2 whitespace-normal break-words text-sm font-semibold hover:text-primary focus-visible:underline focus-visible:outline-none"
                           title={file.title}
                         >
                           {file.title}
                         </Link>
-                        <div className="relative h-7 min-w-0">
-                          <p className="hidden max-w-lg truncate text-xs leading-7 text-muted-foreground md:block md:group-hover/content-row:invisible md:group-focus-within/content-row:invisible">
-                            {file.description || "Sem descrição"}
-                          </p>
-                          <div className="h-8 md:absolute md:inset-x-0 md:top-0 md:opacity-0 md:group-hover/content-row:opacity-100 md:group-focus-within/content-row:opacity-100">
-                            <LibraryListActions file={file} />
-                          </div>
-                        </div>
+                        <FileMetadata file={file} />
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="px-4 whitespace-normal">
                     <SubcategoryBadges file={file} folders={folders} />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="px-4 whitespace-normal">
                     <ListVisibility file={file} />
                   </TableCell>
-                  <TableCell className="text-muted-foreground tabular-nums">
-                    {formatDate(file.modifiedAt ?? file.updatedAt)}
+                  <TableCell className="px-4">
+                    <FileDate value={file.modifiedAt ?? file.updatedAt} />
                   </TableCell>
-                  <TableCell className="text-muted-foreground tabular-nums">
-                    {formatDate(file.createdAt ?? null)}
+                  <TableCell className="px-4">
+                    <FileDate value={file.createdAt ?? null} />
+                  </TableCell>
+                  <TableCell className="pr-5 text-right">
+                    <div className="flex justify-end">
+                      <LibraryListActions file={file} />
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -363,8 +352,8 @@ export function LibraryStudioManager({
       <StudioPageHeader
         title="Biblioteca"
         description="Organize e gerencie os arquivos da academia."
+        actions={<StudioFileUploadButton />}
       />
-      <LibraryUploadDialog folders={initial.folders} />
       <LibraryFilters
         folders={initial.folders}
         filters={filters}

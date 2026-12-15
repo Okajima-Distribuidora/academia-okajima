@@ -20,6 +20,7 @@ import {
 
 import { StudioPageFrame } from "@/components/studio/layout/studio-page-frame";
 import { StudioPageHeader } from "@/components/studio/layout/studio-page-header";
+import { StudioFileUploadButton } from "@/components/studio/uploads/file-upload-button";
 import { StudioVideoUploadButton } from "@/components/studio/uploads/video-upload-dialog";
 import {
   Card,
@@ -83,7 +84,12 @@ export function StudioDashboard({ stats }: { stats: StudioStats }) {
       <StudioPageHeader
         title="Dashboard"
         description="Acompanhe o desempenho dos vídeos da Academia em grupos de indicadores."
-        actions={<StudioVideoUploadButton />}
+        actions={
+          <>
+            <StudioFileUploadButton />
+            <StudioVideoUploadButton />
+          </>
+        }
       />
 
       <Tabs defaultValue="overview" className="min-w-0">

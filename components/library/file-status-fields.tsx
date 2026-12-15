@@ -95,11 +95,11 @@ export function LibraryVisibilityField({
             <Button
               type="button"
               disabled={disabled || file.archived}
-              variant={compact ? "ghost" : "outline"}
+              variant="outline"
               size="lg"
               className={
                 compact
-                  ? "max-w-full justify-start"
+                  ? "h-auto min-h-9 w-full justify-between gap-2 px-3 py-2"
                   : "h-auto min-h-16 w-full justify-between px-4 py-3"
               }
             />
@@ -108,7 +108,9 @@ export function LibraryVisibilityField({
           {compact ? (
             <>
               <VisibilityIcon data-icon="inline-start" aria-hidden />
-              <span className="truncate">{label}</span>
+              <span className="flex-1 whitespace-normal text-left">
+                {label}
+              </span>
             </>
           ) : (
             <>
@@ -125,7 +127,7 @@ export function LibraryVisibilityField({
               </span>
             </>
           )}
-          {!compact && <IconChevronDown />}
+          <IconChevronDown data-icon="inline-end" aria-hidden="true" />
         </PopoverTrigger>
         <PopoverContent
           align="end"
@@ -202,7 +204,7 @@ export function LibraryVisibilityField({
       </Popover>
       {publicationPending &&
         (compact ? (
-          <p className="max-w-48 text-xs text-muted-foreground">
+          <p className="mt-1.5 max-w-48 text-xs text-muted-foreground">
             Não aparece na Biblioteca. Revise a classificação e o PDF.
           </p>
         ) : (

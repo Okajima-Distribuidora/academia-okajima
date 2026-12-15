@@ -1,6 +1,7 @@
 "use client";
 
 import { type DotLottie, DotLottieReact } from "@lottiefiles/dotlottie-react";
+import { IconUpload } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { useAcademiaTheme } from "@/components/theme-provider";
 
@@ -18,12 +19,43 @@ export function UploadDropAnimation({
   label?: string;
 }) {
   const [player, setPlayer] = useState<DotLottie | null>(null);
+  const [data, setData] = useState<ArrayBuffer | null>(null);
+  const [failed, setFailed] = useState(false);
   const { resolvedTheme } = useAcademiaTheme();
   const onCompleteRef = useRef(onAcceptedAnimationComplete);
 
   useEffect(() => {
     onCompleteRef.current = onAcceptedAnimationComplete;
   }, [onAcceptedAnimationComplete]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    // Own the request lifecycle: the player's src loader logs even normal
+    // unmount cancellations as console errors in development.
+    void fetch("/uploading.lottie?v=20260923", { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error("Animation unavailable");
+        return response.arrayBuffer();
+      })
+      .then((buffer) => {
+        if (!controller.signal.aborted) setData(buffer);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (phase !== "accepted") return;
+    // A decorative asset must never prevent a selected file being accepted.
+    if (failed) {
+      onCompleteRef.current?.();
+      return;
+    }
+    const timeout = window.setTimeout(() => onCompleteRef.current?.(), 3000);
+    return () => window.clearTimeout(timeout);
+  }, [phase, failed]);
 
   useEffect(() => {
     if (!player) return;
@@ -62,6 +94,7 @@ export function UploadDropAnimation({
     }
 
     function handleLoadError() {
+      setFailed(true);
       if (phase === "accepted") onCompleteRef.current?.();
     }
 
@@ -90,13 +123,17 @@ export function UploadDropAnimation({
       aria-label={customLabel ?? label}
       className="block size-full"
     >
-      <DotLottieReact
-        src="/uploading.lottie?v=20260923"
-        themeId={resolvedTheme === "dark" ? "dark" : undefined}
-        dotLottieRefCallback={setPlayer}
-        className="size-full"
-        aria-hidden="true"
-      />
+      {data && !failed ? (
+        <DotLottieReact
+          data={data}
+          themeId={resolvedTheme === "dark" ? "dark" : undefined}
+          dotLottieRefCallback={setPlayer}
+          className="size-full"
+          aria-hidden="true"
+        />
+      ) : (
+        <IconUpload className="size-full" stroke={1.5} aria-hidden="true" />
+      )}
     </span>
   );
 }
