@@ -1,29 +1,19 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  IconCopy,
-  IconDeviceFloppy,
-  IconEye,
-  IconEyeOff,
-  IconKey,
-  IconRefresh,
-} from "@tabler/icons-react";
-import Link from "@/components/navigation/app-link";
-import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
+import { IconCopy, IconDeviceFloppy } from "@tabler/icons-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import Link from "@/components/navigation/app-link";
+import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-} from "@/components/ui/combobox";
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Dialog,
   DialogClose,
@@ -50,6 +40,15 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
@@ -59,19 +58,16 @@ import {
   adminUserCreateSchema,
 } from "@/lib/admin/users/validation";
 import { ApiError } from "@/lib/query/http";
-import { generateRandomPassword } from "./utils/password";
 
 const formId = "admin-user-create-form";
 
 const defaultValues: AdminUserCreateInput = {
   email: "",
-  firstName: "",
+  fullName: "",
+  cpf: "",
   gender: "male",
   isActive: true,
   isAdmin: false,
-  lastName: "",
-  mustChangePassword: true,
-  password: "",
   rca: "",
   username: "",
 };
@@ -116,82 +112,124 @@ export function UserCreateForm() {
   }
 
   return (
-    <Card>
-      <CardContent>
-        <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
-          <FieldGroup className="gap-8">
-            <FieldSet>
-              <FieldLegend className="text-xl!">Dados pessoais</FieldLegend>
-              <FieldDescription>
-                Informações de identificação e contato do usuário.
-              </FieldDescription>
-              <FieldGroup className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                <TextField form={form} label="Nome" name="firstName" />
-                <TextField form={form} label="Sobrenome" name="lastName" />
-                <GenderCombobox form={form} />
-              </FieldGroup>
-            </FieldSet>
-            <FieldSet>
-              <FieldLegend className="text-xl!">Dados de acesso</FieldLegend>
-              <FieldDescription>
-                Identificadores usados para localizar a conta.
-              </FieldDescription>
-              <FieldGroup className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                <TextField
-                  form={form}
-                  label="Nome de usuário"
-                  name="username"
-                />
-                <TextField form={form} label="RCA" name="rca" />
-                <TextField
-                  form={form}
-                  label="E-mail"
-                  name="email"
-                  type="email"
-                />
-              </FieldGroup>
-            </FieldSet>
-            <FieldSet>
-              <FieldLegend className="text-xl!">
-                Acesso e permissões
-              </FieldLegend>
-              <FieldDescription>
-                Defina se a conta será ativada e seu nível de acesso.
-              </FieldDescription>
-              <FieldGroup className="grid gap-5 sm:grid-cols-2">
-                <ActiveStatus form={form} />
-                <PermissionCombobox form={form} />
-              </FieldGroup>
-            </FieldSet>
-            <FieldSet>
-              <FieldLegend className="text-xl!">Senha</FieldLegend>
-              <FieldDescription>
-                Defina a senha da conta ou gere uma senha aleatória.
-              </FieldDescription>
-              <FieldGroup className="gap-3 sm:w-1/2">
-                <PasswordField form={form} />
-                <RequirePasswordChange form={form} />
-              </FieldGroup>
-            </FieldSet>
-          </FieldGroup>
-        </form>
-      </CardContent>
-      <CardFooter className="flex justify-end gap-2">
-        <Link
-          className={buttonVariants({ variant: "outline" })}
-          href="/admin/usuarios"
+    <>
+      <form
+        aria-label="Cadastro de usuário"
+        className="flex min-w-0 flex-col gap-6"
+        id={formId}
+        noValidate
+        onSubmit={form.handleSubmit(onSubmit)}
+      >
+        <FieldSet
+          className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)]"
+          disabled={createUser.isPending}
         >
-          Cancelar
-        </Link>
-        <Button disabled={createUser.isPending} form={formId} type="submit">
-          {createUser.isPending ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            <IconDeviceFloppy data-icon="inline-start" aria-hidden="true" />
-          )}
-          Criar usuário
-        </Button>
-      </CardFooter>
+          <Card className="min-w-0 gap-6 py-6 [--card-spacing:--spacing(6)]">
+            <CardHeader>
+              <CardTitle>Dados do usuário</CardTitle>
+              <CardDescription>
+                Comece pela identificação e pelo contato. * Campos obrigatórios.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <FieldGroup className="gap-6">
+                <FieldSet>
+                  <FieldLegend>Identificação e contato</FieldLegend>
+                  <FieldGroup>
+                    <TextField
+                      form={form}
+                      label="Nome completo"
+                      name="fullName"
+                    />
+                    <TextField
+                      form={form}
+                      label="E-mail"
+                      name="email"
+                      type="email"
+                    />
+                  </FieldGroup>
+                </FieldSet>
+                <Separator />
+                <FieldSet>
+                  <FieldLegend>Identificadores da conta</FieldLegend>
+                  <FieldDescription>
+                    O RCA ou o e-mail serão usados para entrar na Academia.
+                  </FieldDescription>
+                  <FieldGroup className="grid gap-5 sm:grid-cols-2">
+                    <TextField form={form} label="Usuário" name="username" />
+                    <TextField form={form} label="RCA" name="rca" />
+                  </FieldGroup>
+                </FieldSet>
+                <Separator />
+                <FieldSet>
+                  <FieldLegend>Informações complementares</FieldLegend>
+                  <FieldGroup className="grid gap-5 sm:grid-cols-2">
+                    <TextField form={form} label="CPF" name="cpf" />
+                    <GenderSelect form={form} />
+                  </FieldGroup>
+                </FieldSet>
+              </FieldGroup>
+            </CardContent>
+          </Card>
+          <Card className="min-w-0 gap-6 py-6 [--card-spacing:--spacing(6)]">
+            <CardHeader>
+              <CardTitle>Acesso e segurança</CardTitle>
+              <CardDescription>
+                Defina como o usuário começará na Academia.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <FieldGroup className="gap-6">
+                <FieldSet>
+                  <FieldLegend className="sr-only">
+                    Permissões da conta
+                  </FieldLegend>
+                  <FieldGroup>
+                    <PermissionSelect form={form} />
+                    <ActiveStatus form={form} />
+                  </FieldGroup>
+                </FieldSet>
+                <Separator />
+                <FieldSet>
+                  <FieldLegend>Senha</FieldLegend>
+                  <FieldDescription>
+                    Gerada automaticamente com seis dígitos. Com CPF, são usados
+                    os três primeiros e os três últimos dígitos. Sem CPF, os
+                    seis dígitos são gerados aleatoriamente.
+                  </FieldDescription>
+                </FieldSet>
+              </FieldGroup>
+            </CardContent>
+          </Card>
+        </FieldSet>
+        <div className="flex justify-end">
+          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+            <Link
+              className={buttonVariants({
+                variant: "outline",
+                size: "lg",
+                className: "min-h-11 sm:min-h-9",
+              })}
+              href="/admin/usuarios"
+            >
+              Cancelar
+            </Link>
+            <Button
+              className="min-h-11 sm:min-h-9"
+              disabled={createUser.isPending}
+              size="lg"
+              type="submit"
+            >
+              {createUser.isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <IconDeviceFloppy data-icon="inline-start" aria-hidden="true" />
+              )}
+              {createUser.isPending ? "Criando usuário…" : "Criar usuário"}
+            </Button>
+          </div>
+        </div>
+      </form>
       <Dialog
         open={Boolean(temporaryPassword)}
         onOpenChange={(open) => {
@@ -203,22 +241,20 @@ export function UserCreateForm() {
       >
         <DialogContent showCloseButton={false}>
           <DialogHeader>
-            <DialogTitle className="text-xl! mb-2">
-              Senha temporária
-            </DialogTitle>
+            <DialogTitle className="text-xl! mb-2">Senha</DialogTitle>
             <DialogDescription>
-              Compartilhe esta senha temporária com o RCA.
+              Compartilhe esta senha com o usuário.
             </DialogDescription>
           </DialogHeader>
           <InputGroup>
             <InputGroupInput
-              aria-label="Senha temporária"
+              aria-label="Senha"
               readOnly
               value={temporaryPassword ?? ""}
             />
             <InputGroupAddon align="inline-end">
               <InputGroupButton
-                aria-label="Copiar senha temporária"
+                aria-label="Copiar senha"
                 size="icon-sm"
                 type="button"
                 onClick={() =>
@@ -244,7 +280,7 @@ export function UserCreateForm() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </>
   );
 }
 
@@ -258,7 +294,7 @@ function TextField({
   label: string;
   name: keyof Pick<
     AdminUserCreateInput,
-    "username" | "firstName" | "lastName" | "rca" | "email"
+    "username" | "fullName" | "cpf" | "rca" | "email"
   >;
   type?: "email" | "text";
 }) {
@@ -267,19 +303,58 @@ function TextField({
 
   return (
     <Field data-invalid={Boolean(error)}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id}>
+        <span>
+          {label}
+          {name !== "cpf" && <span aria-hidden="true"> *</span>}
+        </span>
+      </FieldLabel>
       <Input
+        className="min-h-11 sm:min-h-9"
         aria-invalid={Boolean(error)}
         id={id}
+        aria-required={name !== "cpf"}
+        aria-describedby={
+          [
+            name === "cpf" ? id + "-description" : null,
+            error ? id + "-error" : null,
+          ]
+            .filter(Boolean)
+            .join(" ") || undefined
+        }
+        placeholder={
+          {
+            fullName: "Nome e sobrenome",
+            email: "nome@exemplo.com",
+            username: "Nome de usuário",
+            rca: "Código RCA",
+            cpf: "000.000.000-00",
+          }[name]
+        }
+        inputMode={name === "cpf" ? "numeric" : undefined}
+        autoComplete={
+          name === "fullName"
+            ? "name"
+            : name === "email"
+              ? "email"
+              : name === "username"
+                ? "username"
+                : undefined
+        }
         type={type}
         {...form.register(name)}
       />
-      <FieldError errors={error ? [error] : undefined} />
+      {name === "cpf" && (
+        <FieldDescription id={id + "-description"}>
+          Opcional. Com ou sem pontuação.
+        </FieldDescription>
+      )}
+      <FieldError id={id + "-error"} errors={error ? [error] : undefined} />
     </Field>
   );
 }
 
-function GenderCombobox({
+function GenderSelect({
   form,
 }: {
   form: ReturnType<typeof useForm<AdminUserCreateInput>>;
@@ -301,29 +376,33 @@ function GenderCombobox({
         control={form.control}
         name="gender"
         render={({ field }) => (
-          <Combobox
+          <Select
             items={genders}
-            itemToStringValue={(gender) => gender.label}
-            value={genders.find((gender) => gender.value === field.value)}
-            onValueChange={(gender) => field.onChange(gender?.value)}
+            name={field.name}
+            value={field.value}
+            onValueChange={(value) => {
+              if (value !== null) field.onChange(value);
+            }}
           >
-            <ComboboxInput
+            <SelectTrigger
+              className="min-h-11 w-full sm:min-h-9"
               aria-invalid={Boolean(error)}
               id={id}
-              placeholder="Selecione o gênero"
               onBlur={field.onBlur}
-            />
-            <ComboboxContent>
-              <ComboboxEmpty>Nenhum gênero encontrado.</ComboboxEmpty>
-              <ComboboxList>
-                {(gender) => (
-                  <ComboboxItem key={gender.value} value={gender}>
+              ref={field.ref}
+            >
+              <SelectValue placeholder="Selecione o gênero" />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              <SelectGroup>
+                {genders.map((gender) => (
+                  <SelectItem key={gender.value} value={gender.value}>
                     {gender.label}
-                  </ComboboxItem>
-                )}
-              </ComboboxList>
-            </ComboboxContent>
-          </Combobox>
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         )}
       />
       <FieldError errors={error ? [error] : undefined} />
@@ -346,7 +425,6 @@ function ActiveStatus({
         render={({ field }) => (
           <Switch
             checked={field.value}
-            size="lg"
             id={id}
             onCheckedChange={field.onChange}
           />
@@ -355,109 +433,24 @@ function ActiveStatus({
       <FieldContent>
         <FieldLabel htmlFor={id}>Ativar usuário</FieldLabel>
         <FieldDescription>
-          Quando marcado, o usuário ficará ativo imediatamente após a criação.
+          Permite entrar na Academia assim que a conta for criada.
         </FieldDescription>
       </FieldContent>
     </Field>
   );
 }
 
-function PasswordField({
-  form,
-}: {
-  form: ReturnType<typeof useForm<AdminUserCreateInput>>;
-}) {
-  const [showPassword, setShowPassword] = useState(false);
-  const error = form.formState.errors.password;
-  const id = "admin-user-create-password";
-
-  return (
-    <Field data-invalid={Boolean(error)}>
-      <FieldLabel htmlFor={id}>Senha</FieldLabel>
-      <FieldGroup className="gap-2 sm:flex-row sm:items-center">
-        <InputGroup className="min-w-0 flex-1">
-          <InputGroupInput
-            aria-invalid={Boolean(error)}
-            autoComplete="new-password"
-            id={id}
-            type={showPassword ? "text" : "password"}
-            {...form.register("password")}
-          />
-          <InputGroupAddon align="inline-end">
-            <InputGroupButton
-              aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-              size="icon-sm"
-              type="button"
-              onClick={() => setShowPassword((value) => !value)}
-            >
-              {showPassword ? (
-                <IconEyeOff aria-hidden="true" />
-              ) : (
-                <IconEye aria-hidden="true" />
-              )}
-            </InputGroupButton>
-          </InputGroupAddon>
-        </InputGroup>
-        <Button
-          className="shrink-0"
-          type="button"
-          variant="outline"
-          onClick={() =>
-            form.setValue("password", generateRandomPassword(), {
-              shouldDirty: true,
-              shouldValidate: true,
-            })
-          }
-        >
-          <IconRefresh aria-hidden="true" data-icon="inline-start" />
-          Gerar senha
-        </Button>
-      </FieldGroup>
-      <FieldError errors={error ? [error] : undefined} />
-    </Field>
-  );
-}
-
-function RequirePasswordChange({
-  form,
-}: {
-  form: ReturnType<typeof useForm<AdminUserCreateInput>>;
-}) {
-  const id = "admin-user-create-must-change-password";
-
-  return (
-    <Field orientation="horizontal">
-      <Controller
-        control={form.control}
-        name="mustChangePassword"
-        render={({ field }) => (
-          <Checkbox
-            checked={field.value}
-            id={id}
-            onCheckedChange={field.onChange}
-          />
-        )}
-      />
-      <FieldContent>
-        <FieldLabel htmlFor={id}>
-          Deixar para o usuário criar sua senha no primeiro acesso
-        </FieldLabel>
-        <FieldDescription>
-          Quando marcado, a senha informada será temporária.
-        </FieldDescription>
-      </FieldContent>
-    </Field>
-  );
-}
-
-function PermissionCombobox({
+function PermissionSelect({
   form,
 }: {
   form: ReturnType<typeof useForm<AdminUserCreateInput>>;
 }) {
   const error = form.formState.errors.isAdmin;
   const id = "admin-user-create-is-admin";
-  const permissions = ["Usuário", "Administrador"];
+  const permissions = [
+    { label: "Usuário", value: "user" },
+    { label: "Administrador", value: "admin" },
+  ];
 
   return (
     <Field data-invalid={Boolean(error)}>
@@ -466,28 +459,33 @@ function PermissionCombobox({
         control={form.control}
         name="isAdmin"
         render={({ field }) => (
-          <Combobox
+          <Select
             items={permissions}
-            value={field.value ? "Administrador" : "Usuário"}
-            onValueChange={(value) => field.onChange(value === "Administrador")}
+            name={field.name}
+            value={field.value ? "admin" : "user"}
+            onValueChange={(value) => {
+              if (value !== null) field.onChange(value === "admin");
+            }}
           >
-            <ComboboxInput
+            <SelectTrigger
+              className="min-h-11 w-full sm:min-h-9"
               aria-invalid={Boolean(error)}
               id={id}
-              placeholder="Selecione o nível de acesso"
               onBlur={field.onBlur}
-            />
-            <ComboboxContent>
-              <ComboboxEmpty>Nenhum nível de acesso encontrado.</ComboboxEmpty>
-              <ComboboxList>
-                {(permission: string) => (
-                  <ComboboxItem key={permission} value={permission}>
-                    {permission}
-                  </ComboboxItem>
-                )}
-              </ComboboxList>
-            </ComboboxContent>
-          </Combobox>
+              ref={field.ref}
+            >
+              <SelectValue placeholder="Selecione o nível de acesso" />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              <SelectGroup>
+                {permissions.map((permission) => (
+                  <SelectItem key={permission.value} value={permission.value}>
+                    {permission.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         )}
       />
       <FieldError errors={error ? [error] : undefined} />

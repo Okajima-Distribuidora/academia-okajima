@@ -756,6 +756,7 @@ enum ThemePreference {
 }
 
 model users {
+  cpf                                    String?                                 @db.Char(11)
   id                                     Int                                     @id @default(autoincrement())
   username                               String                                  @default("") @db.VarChar(255)
   codigorca                              String                                  @default("") @db.VarChar(32)

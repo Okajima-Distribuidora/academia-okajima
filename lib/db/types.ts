@@ -6,6 +6,9 @@ export interface UsersTable {
   username: string;
   codigorca: string;
   email: string;
+  cpf: string | null;
+  time: Generated<number>;
+  registered: Generated<string>;
   password: string | null;
   must_change_password: Generated<number>;
   theme_preference: Generated<Theme>;

@@ -1,9 +1,10 @@
 import { IconUserPlus } from "@tabler/icons-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { UserImportDialog } from "@/components/admin/users/import/user-import-dialog";
+import { UsersManager } from "@/components/admin/users/users-manager";
 import { UsersPageLoading } from "@/components/loading/page-skeletons";
 import Link from "@/components/navigation/app-link";
-import { UsersManager } from "@/components/admin/users/users-manager";
 import { StudioPageFrame } from "@/components/studio/layout/studio-page-frame";
 import { StudioPageHeader } from "@/components/studio/layout/studio-page-header";
 import { buttonVariants } from "@/components/ui/button";
@@ -48,10 +49,13 @@ async function AdminUsersContent({
         title="Usuários"
         description="Gerencie os usuários e suas permissões na Academia Okajima."
         actions={
-          <Link className={buttonVariants()} href="/admin/usuarios/novo">
-            <IconUserPlus data-icon="inline-start" aria-hidden="true" />
-            Criar novo usuário
-          </Link>
+          <>
+            <UserImportDialog />
+            <Link className={buttonVariants()} href="/admin/usuarios/novo">
+              <IconUserPlus data-icon="inline-start" aria-hidden="true" />
+              Criar novo usuário
+            </Link>
+          </>
         }
       />
       <UsersManager initialData={{ stats, users }} />
