@@ -114,17 +114,19 @@ export function LibraryExplorer({
       : c.subcategories.some((s) => s.id === subcategoryId),
   );
   const sub = category?.subcategories.find((s) => s.id === subcategoryId);
-  const allFolders = sub
-    ? []
-    : category
-      ? category.subcategories.map((s) => ({
-          ...s,
-          href: `/biblioteca?category=${category.id}&subcategory=${s.id}`,
-        }))
-      : catalog.folders.map((c) => ({
-          ...c,
-          href: `/biblioteca?category=${c.id}`,
-        }));
+  const allFolders = (
+    sub
+      ? []
+      : category
+        ? category.subcategories.map((s) => ({
+            ...s,
+            href: `/biblioteca?category=${category.id}&subcategory=${s.id}`,
+          }))
+        : catalog.folders.map((c) => ({
+            ...c,
+            href: `/biblioteca?category=${c.id}`,
+          }))
+  ).filter((folder) => folder.count > 0);
   const folders = allFolders.filter((folder) =>
     folder.name
       .toLocaleLowerCase("pt-BR")
@@ -187,7 +189,7 @@ export function LibraryExplorer({
     >
       <nav
         aria-label="Caminho da Biblioteca"
-        className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground [&_a]:rounded-sm [&_a]:outline-none [&_a]:hover:text-foreground [&_a]:focus-visible:ring-2 [&_a]:focus-visible:ring-ring"
+        className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground [&_a]:rounded-sm [&_a]:outline-none [&_a]:hover:text-primary [&_a]:focus-visible:ring-2 [&_a]:focus-visible:ring-ring"
       >
         <Link href="/biblioteca" aria-current={!category ? "page" : undefined}>
           Biblioteca
