@@ -12,6 +12,7 @@ import type {
   AdminUsersStats,
 } from "./contracts";
 import { getAdminUserDisplayName, getAdminUsersSearchWhere } from "./display";
+import { createInitialPassword } from "./initial-password";
 import type {
   AdminUserCreateInput,
   AdminUserPasswordResetInput,
@@ -322,17 +323,21 @@ export async function createAdminUser(
   if (conflictingUser) throw new AdminUserIdentifierConflictError();
 
   const now = new Date();
-  const password = await PasswordUtils.hashPassword(input.password);
+  const initialPassword = createInitialPassword(input.cpf);
+  const password = await PasswordUtils.hashPassword(initialPassword);
+  const [firstName, ...lastName] = input.fullName.split(/\s+/);
   const user = await prisma.users.create({
     data: {
       active: input.isActive ? 1 : 0,
       admin: input.isAdmin ? 1 : 0,
       codigorca: input.rca,
       email: input.email,
-      first_name: input.firstName,
-      last_name: input.lastName,
+      cpf: input.cpf?.replace(/\D/g, "") || null,
+      first_name: firstName,
+      last_name: lastName.join(" "),
+      gender: input.gender,
       password,
-      must_change_password: input.mustChangePassword,
+      must_change_password: false,
       registered: `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}`,
       time: Math.floor(now.getTime() / 1000),
       two_factor: 0,
@@ -343,7 +348,7 @@ export async function createAdminUser(
 
   return {
     ...user,
-    temporaryPassword: input.mustChangePassword ? input.password : null,
+    temporaryPassword: initialPassword,
   };
 }
 
