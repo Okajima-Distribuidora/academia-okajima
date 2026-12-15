@@ -2,8 +2,9 @@
 
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { signIn } from "next-auth/react";
-import { type FormEvent, useRef, useState, useTransition } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { useRememberedIdentifier } from "@/components/auth/use-remembered-identifier";
+import { useDocumentNavigation } from "@/components/navigation/navigation-feedback";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -43,12 +44,14 @@ export function LoginForm({ returnTo = "/" }: { returnTo?: string }) {
     identifier?: string;
     password?: string;
   }>({});
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
+  const replaceDocument = useDocumentNavigation();
   const submitting = useRef(false);
   const identifierRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting.current) return;
     setError("");
@@ -72,38 +75,40 @@ export function LoginForm({ returnTo = "/" }: { returnTo?: string }) {
     // Also capture browser autofill when it did not dispatch an input event.
     persistIdentifier(parsed.data.identifier);
     submitting.current = true;
-    startTransition(async () => {
-      let navigating = false;
-      try {
-        const result = await signIn("credentials", {
-          ...parsed.data,
-          redirect: false,
-          redirectTo: destination,
-        });
-        if (result?.ok && !result.error) {
-          // Full navigation discards cached authenticated UI.
-          navigating = true;
-          window.location.replace(destination);
-          return;
-        }
-        setError(
-          result?.code === "rate_limited"
-            ? "Muitas tentativas. Aguarde até 15 minutos antes de tentar novamente."
-            : result?.error === "CredentialsSignin" &&
-                result.code !== "unavailable"
-              ? INVALID
-              : UNAVAILABLE,
-        );
-      } catch {
-        setError(UNAVAILABLE);
-      } finally {
-        if (!navigating) {
-          submitting.current = false;
-          if (passwordRef.current) passwordRef.current.value = "";
-          passwordRef.current?.focus();
-        }
+    setPending(true);
+    let navigating = false;
+    try {
+      const result = await signIn("credentials", {
+        ...parsed.data,
+        redirect: false,
+        redirectTo: destination,
+      });
+      if (result?.ok && !result.error) {
+        // Full navigation discards cached authenticated UI.
+        setRedirecting(true);
+        replaceDocument(destination);
+        navigating = true;
+        return;
       }
-    });
+      setError(
+        result?.code === "rate_limited"
+          ? "Muitas tentativas. Aguarde até 15 minutos antes de tentar novamente."
+          : result?.error === "CredentialsSignin" &&
+              result.code !== "unavailable"
+            ? INVALID
+            : UNAVAILABLE,
+      );
+    } catch {
+      setError(UNAVAILABLE);
+    } finally {
+      if (!navigating) {
+        setPending(false);
+        setRedirecting(false);
+        submitting.current = false;
+        if (passwordRef.current) passwordRef.current.value = "";
+        passwordRef.current?.focus();
+      }
+    }
   }
 
   return (
@@ -206,9 +211,12 @@ export function LoginForm({ returnTo = "/" }: { returnTo?: string }) {
           disabled={pending}
         >
           {pending ? (
-            <Spinner aria-label="Entrando" data-icon="inline-start" />
+            <Spinner
+              aria-label={redirecting ? "Redirecionando" : "Entrando"}
+              data-icon="inline-start"
+            />
           ) : null}
-          {pending ? "Entrando…" : "Entrar"}
+          {redirecting ? "Redirecionando…" : pending ? "Entrando…" : "Entrar"}
         </Button>
       </FieldGroup>
     </form>
