@@ -2,6 +2,7 @@ import {
   emptyContentFilters,
   type StudioContentFilters,
 } from "@/lib/studio/content/filters";
+import type { EngagementTimeFilter } from "@/lib/studio/stats/engagement-contracts";
 
 export const queryKeys = {
   library: {
@@ -29,6 +30,10 @@ export const queryKeys = {
     },
   },
   studio: {
+    engagement: (
+      format: "all" | "videos" | "shorts",
+      time: EngagementTimeFilter,
+    ) => ["studio", "engagement", format, time] as const,
     analytics: (video: string | undefined, period: string, page: number) =>
       ["studio", "analytics", video ?? "all", period, page] as const,
     all: ["studio"] as const,

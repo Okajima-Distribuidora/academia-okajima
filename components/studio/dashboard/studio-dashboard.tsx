@@ -43,6 +43,7 @@ import {
   formatWatchHours,
 } from "@/lib/studio/stats/analytics-contracts";
 import { StudioAnalyticsPanel } from "./studio-analytics-panel";
+import { StudioEngagementPanel } from "./studio-engagement-panel";
 
 type StudioStats = {
   latestVideo: {
@@ -85,14 +86,16 @@ export function StudioDashboard({ stats }: { stats: StudioStats }) {
         actions={<StudioVideoUploadButton />}
       />
 
-      <Tabs defaultValue="overview">
-        <TabsList variant="line" aria-label="Categorias de métricas">
-          <TabsTrigger value="overview">Visão geral</TabsTrigger>
-          <TabsTrigger value="reach">Alcance</TabsTrigger>
-          <TabsTrigger value="engagement">Engajamento</TabsTrigger>
+      <Tabs defaultValue="overview" className="min-w-0">
+        <div className="max-w-full overflow-x-auto pb-2">
+          <TabsList variant="line" aria-label="Categorias de métricas">
+            <TabsTrigger value="overview">Visão geral</TabsTrigger>
+            <TabsTrigger value="reach">Alcance</TabsTrigger>
+            <TabsTrigger value="engagement">Engajamento</TabsTrigger>
             <TabsTrigger value="retention">Retenção</TabsTrigger>
             <TabsTrigger value="content">Conteúdo</TabsTrigger>
-        </TabsList>
+          </TabsList>
+        </div>
 
         <TabsContent value="overview" className="pt-4">
           <StudioAnalyticsPanel>
@@ -127,11 +130,7 @@ export function StudioDashboard({ stats }: { stats: StudioStats }) {
         </TabsContent>
 
         <TabsContent value="engagement" className="pt-4">
-          <DashboardGroup
-            icon={IconThumbUp}
-            title="Engajamento"
-            description="Esta área reunirá curtidas, comentários, compartilhamentos e a taxa de interação por vídeo."
-          />
+          <StudioEngagementPanel />
         </TabsContent>
 
         <TabsContent value="retention" className="pt-4">

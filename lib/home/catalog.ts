@@ -1,11 +1,10 @@
 import "server-only";
 
-import { sql } from "kysely";
+import { type InferResult, sql } from "kysely";
 import { getDb } from "@/lib/db";
 import { videoWatchHref } from "@/lib/home/navigation";
 import { getVideoReactionSummary } from "@/lib/home/video-reactions";
 import { hasActiveFeaturedCategory } from "@/lib/studio/featured/category-eligibility";
-import { synchronizeFeaturedSelection } from "@/lib/studio/featured/replacements";
 import { getVimeoVideoPresentation } from "@/lib/vimeo/videos";
 import { watchableVideoPrivacies } from "./video-access";
 
@@ -539,7 +538,7 @@ export async function listHomeCategoryNavigation(): Promise<
   }));
 }
 
-async function listSubcategoryVideos(subcategory: HomeSubcategory) {
+function subcategoryVideosQuery() {
   return publicVideosQuery()
     .innerJoin(
       "academy_video_subcategories",
@@ -556,7 +555,11 @@ async function listSubcategoryVideos(subcategory: HomeSubcategory) {
       "videos.video_location as video_location",
       "videos.time as time",
       "videos.views as views",
-    ])
+    ]);
+}
+
+async function listSubcategoryVideos(subcategory: HomeSubcategory) {
+  return subcategoryVideosQuery()
     .where(
       "academy_video_subcategories.subcategory_id",
       "=",
@@ -566,6 +569,41 @@ async function listSubcategoryVideos(subcategory: HomeSubcategory) {
     .orderBy("videos.time", "desc")
     .orderBy("videos.id", "desc")
     .limit(10)
+    .execute();
+}
+
+export async function listHomeSubcategoryVideoRows(
+  subcategoryIds: readonly number[],
+) {
+  if (subcategoryIds.length === 0) return [];
+
+  const batches = [...new Set(subcategoryIds)].map((id) =>
+    subcategoryVideosQuery()
+      .select([
+        "academy_video_subcategories.subcategory_id",
+        "academy_video_subcategories.sort_order as subcategory_sort_order",
+      ])
+      .where("academy_video_subcategories.subcategory_id", "=", id)
+      .orderBy("academy_video_subcategories.sort_order", "asc")
+      .orderBy("videos.time", "desc")
+      .orderBy("videos.id", "desc")
+      .limit(10),
+  );
+  // MySQL 5.7 has no window functions. Each UNION branch keeps its own limit,
+  // with bound parameters, while the entire batch uses one database round trip.
+  const combined = sql<InferResult<(typeof batches)[number]>[number]>`(
+    ${sql.join(
+      batches.map((query) => sql`(${query})`),
+      sql` union all `,
+    )}
+  )`;
+  return getDb()
+    .selectFrom(combined.as("subcategory_videos"))
+    .selectAll()
+    .orderBy("subcategory_id", "asc")
+    .orderBy("subcategory_sort_order", "asc")
+    .orderBy("time", "desc")
+    .orderBy("id", "desc")
     .execute();
 }
 
@@ -627,17 +665,23 @@ async function listCategorySections(
     }
   }
 
-  const rowsBySubcategory = await Promise.all(
-    subcategories.map(listSubcategoryVideos),
+  const rows = await listHomeSubcategoryVideoRows(
+    subcategories.map((subcategory) => Number(subcategory.id)),
   );
+  const rowsBySubcategory = new Map<number, typeof rows>();
+  for (const row of rows) {
+    const group = rowsBySubcategory.get(row.subcategory_id) ?? [];
+    group.push(row);
+    rowsBySubcategory.set(row.subcategory_id, group);
+  }
   const videosBySubcategory = new Map<string, RecentVideo[]>();
 
   await Promise.all(
-    subcategories.map(async (subcategory, index) => {
+    subcategories.map(async (subcategory) => {
       const parent = categories.find(
         (category) => category.id === subcategory.categoryId,
       );
-      const rows = rowsBySubcategory[index];
+      const rows = rowsBySubcategory.get(Number(subcategory.id)) ?? [];
       const labels = new Map(
         rows
           .map((row) => [
@@ -1307,7 +1351,6 @@ export async function getVideoWatchPage(
 }
 
 export async function getHomeCatalog(): Promise<HomeCatalog> {
-  await synchronizeFeaturedSelection();
   const [categories, featuredSettings] = await Promise.all([
     listHomeCategories(),
     getHomeFeaturedSettings(),

@@ -43,7 +43,22 @@ test("local database persists reordering and restores the reserved position atom
           .orderBy("featured")
           .execute();
         assert.ok(initial.length >= 2);
-        const original = initial[1];
+        const reserved = await trx
+          .selectFrom("videos")
+          .select("featured_substitute_id")
+          .where("featured_substitute_id", "is not", null)
+          .execute();
+        const substitutes = new Set(
+          reserved.map((video) => video.featured_substitute_id),
+        );
+        const original = initial.find(
+          (video) => video.featured > 1 && !substitutes.has(video.id),
+        );
+        assert.ok(
+          original,
+          "Local fixture needs an original after the first slot",
+        );
+        const originalPosition = original.featured;
         await trx
           .updateTable("videos")
           .set({ privacy: 1 })
@@ -55,7 +70,7 @@ test("local database persists reordering and restores the reserved position atom
           .select(fields)
           .where("id", "=", original.id)
           .executeTakeFirstOrThrow();
-        assert.equal(reservation.featured_reserved_position, 2);
+        assert.equal(reservation.featured_reserved_position, originalPosition);
         assert.ok(reservation.featured_substitute_id);
         const publicOrder = await trx
           .selectFrom("videos")
@@ -85,7 +100,7 @@ test("local database persists reordering and restores the reserved position atom
           ])
           .where("id", "=", original.id)
           .executeTakeFirstOrThrow();
-        assert.equal(moved.featured_reserved_position, 2);
+        assert.equal(moved.featured_reserved_position, originalPosition);
         assert.equal(
           moved.featured_substitute_id,
           reservation.featured_substitute_id,
@@ -101,7 +116,7 @@ test("local database persists reordering and restores the reserved position atom
           .select(fields)
           .where("id", "=", original.id)
           .executeTakeFirstOrThrow();
-        assert.equal(restored.featured, 2);
+        assert.equal(restored.featured, originalPosition);
         assert.equal(restored.featured_reserved_position, null);
         assert.equal(restored.featured_substitute_id, null);
         const after = await trx

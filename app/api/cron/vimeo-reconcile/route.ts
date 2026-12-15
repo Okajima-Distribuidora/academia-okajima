@@ -1,5 +1,6 @@
-import { reconcileVideoUpload } from "@/lib/studio/uploads/sync";
+import { synchronizeFeaturedSelection } from "@/lib/studio/featured/replacements";
 import { listVideoUploadsForReconciliation } from "@/lib/studio/uploads/records";
+import { reconcileVideoUpload } from "@/lib/studio/uploads/sync";
 
 export const runtime = "nodejs";
 
@@ -14,6 +15,8 @@ export async function GET(request: Request) {
 
   const uploads = await listVideoUploadsForReconciliation(25);
   const results = await Promise.allSettled(uploads.map(reconcileVideoUpload));
+  // Reconcile after upload transitions, independently of visits to the home page.
+  await synchronizeFeaturedSelection();
   const failed = results.filter(
     (result) => result.status === "rejected",
   ).length;
