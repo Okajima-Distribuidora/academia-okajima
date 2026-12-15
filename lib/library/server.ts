@@ -27,6 +27,9 @@ import {
 } from "./studio-filters";
 
 type Tx = Prisma.TransactionClient;
+// File audit snapshots and classification are atomic, but several round trips
+// from the serverless region can exceed Prisma's five-second default.
+const transactionOptions = { maxWait: 10_000, timeout: 30_000 };
 const db = () => getPrisma();
 async function lockPost(tx: Tx, id: number, allowDeleted = false) {
   await tx.$queryRaw`SELECT id FROM pt_posts WHERE id = ${id} FOR UPDATE`;
@@ -431,23 +434,22 @@ export async function cleanupLibrary() {
 async function auditedLibraryTransaction<T>(
   command: Exclude<LibraryCommand, { action: "create" }>,
   userId: number,
-  run: (tx: Tx) => Promise<T>,
+  run: (tx: Tx, post: Awaited<ReturnType<typeof lockPost>>) => Promise<T>,
 ): Promise<T> {
   return db().$transaction(async (tx) => {
-    await lockPost(tx, command.id, command.action === "delete");
+    const post = await lockPost(tx, command.id, command.action === "delete");
     const before = await fileSnapshot(tx, command.id);
-    const result = await run(tx);
+    const result = await run(tx, post);
     await auditFileChange(tx, command.id, userId, command.action, before);
     return result;
-  });
+  }, transactionOptions);
 }
 export async function libraryCommand(
   command: LibraryCommand,
   userId: number,
 ): Promise<{ id?: number; uploadId?: string; signedUrl?: string }> {
   if (command.action === "delete") {
-    await auditedLibraryTransaction(command, userId, async (tx) => {
-      const post = await lockPost(tx, command.id, true);
+    await auditedLibraryTransaction(command, userId, async (tx, post) => {
       const existing = await tx.academy_library_events.findUnique({
         where: { id: command.requestId },
       });
@@ -484,8 +486,7 @@ export async function libraryCommand(
     return { id: command.id };
   }
   if (command.action === "remove-cover") {
-    await auditedLibraryTransaction(command, userId, async (tx) => {
-      const post = await lockPost(tx, command.id);
+    await auditedLibraryTransaction(command, userId, async (tx, post) => {
       if (post.library_archived_at)
         throw new Error("Restaure o cadastro antes de alterar miniaturas.");
       const image = await tx.academy_library_uploads.findFirst({
@@ -533,8 +534,7 @@ export async function libraryCommand(
     return { id: command.id };
   }
   if (command.action === "select-cover") {
-    await auditedLibraryTransaction(command, userId, async (tx) => {
-      const post = await lockPost(tx, command.id);
+    await auditedLibraryTransaction(command, userId, async (tx, post) => {
       if (post.library_archived_at)
         throw new Error("Restaure o cadastro antes de alterar a miniatura.");
       const cover = await tx.academy_library_uploads.findFirst({
@@ -577,7 +577,7 @@ export async function libraryCommand(
       });
       await auditFileChange(tx, created.id, userId, "create", null);
       return created;
-    });
+    }, transactionOptions);
     return { id: row.id };
   }
   if (command.action === "upload") {
@@ -586,8 +586,7 @@ export async function libraryCommand(
     const upload = await auditedLibraryTransaction(
       command,
       userId,
-      async (tx) => {
-        const post = await lockPost(tx, command.id);
+      async (tx, post) => {
         if (post.library_archived_at)
           throw new Error("Restaure o cadastro antes de enviar arquivos.");
         const existing = await tx.academy_library_uploads.findUnique({
@@ -639,8 +638,7 @@ export async function libraryCommand(
     if (upload.status !== "pending")
       throw new Error("Envio expirado. Selecione o arquivo novamente.");
     const checksum = await validateStoredFile(upload);
-    await auditedLibraryTransaction(command, userId, async (tx) => {
-      const post = await lockPost(tx, command.id);
+    await auditedLibraryTransaction(command, userId, async (tx, post) => {
       const current = await tx.academy_library_uploads.findUniqueOrThrow({
         where: { id: upload.id },
       });
@@ -704,8 +702,7 @@ export async function libraryCommand(
     await cleanupLibrary().catch(() => undefined);
     return { id: command.id };
   }
-  await auditedLibraryTransaction(command, userId, async (tx) => {
-    const post = await lockPost(tx, command.id);
+  await auditedLibraryTransaction(command, userId, async (tx, post) => {
     if (command.action === "save") {
       const ids = [
         ...new Set(
