@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import { decodeLegacyText, extractVimeoId } from "@/lib/home/catalog";
 import type { StudioCategoryStats } from "@/lib/studio/categories/types";
 import { getVimeoVideoPresentation } from "@/lib/vimeo/videos";
+import { getVideoEngagementCounts } from "./engagement";
 import { getWatchTimeDailyHistory, getWatchTimeReport } from "./watch-time";
 
 type StudioVideoRow = {
@@ -304,14 +305,17 @@ export async function getStudioStats(): Promise<StudioStats> {
   const latestVimeo = latestVimeoId
     ? await getVimeoVideoPresentation(latestVimeoId)
     : null;
+  const latestEngagement = latestVideo
+    ? await getVideoEngagementCounts(latestVideo.id)
+    : { likes: 0, comments: 0 };
 
   return {
     latestVideo: latestVideo
       ? {
           title: decodeLegacyText(latestVideo.title.trim()),
           views: latestVideo.views,
-          likes: 0,
-          comments: 0,
+          likes: latestEngagement.likes,
+          comments: latestEngagement.comments,
           averageViewMinutes: 0,
           thumbnailUrl: latestVimeo?.thumbnailUrl ?? null,
         }
