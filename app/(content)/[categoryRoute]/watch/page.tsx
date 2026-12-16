@@ -70,7 +70,6 @@ export default async function VideoWatchRoute({
       viewer={user ? { name: user.name, rca: user.codigorca } : undefined}
       guest={!user}
       resumePositionSeconds={progress?.resumePositionSeconds ?? 0}
-      videoCompleted={!!progress?.completedAt}
       isStudioAdmin={user?.isStudioAdmin ?? false}
       autoPlay={!!user && autoPlay}
     />
