@@ -18,7 +18,7 @@ O leitor exige página renderizada, janela com foco, aba visível e ao menos 25%
 
 Cada sessão pertence a um usuário, documento e versão. Sequência crescente e bloqueio transacional tornam checkpoints idempotentes. O servidor limita o incremento ao tempo decorrido e a 30 segundos por checkpoint. Sessões duram no máximo 4 horas. O número de páginas é obtido do PDF no servidor e armazenado na versão, nunca aceito do cliente. O início de sessões é limitado a dez por minuto por usuário/documento.
 
-Rotas verificam sessão e publicação/classificação ativa em todas as atualizações. Versões antigas e arquivos indisponíveis não aceitam novos registros. Os acessos feitos pelo Studio não são coletados. Métricas são sinais de uso do navegador, não um mecanismo antifraude ou certificação de leitura.
+Rotas verificam sessão e publicação/classificação ativa em todas as atualizações. Versões antigas e arquivos indisponíveis não aceitam novos registros. Os acessos feitos pelo Studio não são coletados. O switch Leitura contínua empilha as páginas e acompanha a página com maior área visível. Somente a página ativa e já renderizada acumula tempo; páginas preparadas fora da tela não entram na contagem. Alternar os modos mantém a página atual. Métricas são sinais de uso do navegador, não um mecanismo antifraude ou certificação de leitura.
 
 Metadados das versões e métricas permanecem mesmo após a limpeza de binários ou arquivamento. Novas tabelas têm chaves estrangeiras com exclusão restrita para documento/versão. Não alteram comentários nem métricas dos vídeos.
 
