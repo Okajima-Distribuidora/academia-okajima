@@ -183,6 +183,60 @@ export async function checkPublicContentBrowser(
     );
     assert.equal(new URL(guestPlayerUrl!).pathname, privatePlayerUrl.pathname);
     assert.ok(await editor.locator('[data-slot="sidebar"]').count());
+
+    await editor.goto(base);
+    const ethicsLink = editor.getByRole("link", {
+      name: "Código de ética",
+      exact: true,
+    });
+    await expect(ethicsLink).toHaveAttribute(
+      "href",
+      "/biblioteca?category=3&subcategory=15",
+    );
+    const materialsSection = editor.getByRole("region", {
+      name: "Arquivos",
+      exact: true,
+    });
+    const homeFile = materialsSection.locator(
+      `a[href="/biblioteca/arquivo/${fileId}"]`,
+    );
+    await expect(homeFile).toBeVisible();
+    assert.ok(
+      await materialsSection.evaluate((section) => {
+        const videos = document.querySelector(".home-showcase");
+        return (
+          !videos ||
+          !!(
+            videos.compareDocumentPosition(section) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+          )
+        );
+      }),
+    );
+    const screenshotPrefix = process.env.PUBLIC_CONTENT_TEST_SCREENSHOT_PREFIX;
+    if (screenshotPrefix)
+      await materialsSection.screenshot({
+        path: `${screenshotPrefix}-desktop.png`,
+      });
+    await ethicsLink.click();
+    await expect(editor).toHaveURL(
+      `${base}/biblioteca?category=3&subcategory=15`,
+      { timeout: 30_000 },
+    );
+    await editor.goto(base);
+    await editor.getByRole("button", { name: "Escuro", exact: true }).click();
+    await expect(editor.locator("html")).toHaveClass(/\bdark\b/);
+    await editor.setViewportSize({ width: 390, height: 844 });
+    await expect(homeFile).toBeVisible();
+    assert.ok(
+      await editor.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    );
+    if (screenshotPrefix)
+      await materialsSection.screenshot({
+        path: `${screenshotPrefix}-mobile-dark.png`,
+      });
   } finally {
     await browser.close();
     if (userId) await db.users.delete({ where: { id: userId } });

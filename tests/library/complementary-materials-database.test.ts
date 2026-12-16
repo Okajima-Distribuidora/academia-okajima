@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { getPrisma } from "../../lib/db/prisma";
+import { listHomeMaterialSections } from "../../lib/home/materials";
 import { listComplementaryMaterials } from "../../lib/library/complementary-materials";
 
 test("complementary materials enforce publication, matching classification, active version ownership and deduplication", {
@@ -117,6 +118,40 @@ test("complementary materials enforce publication, matching classification, acti
             where: { id: missingVersion.post.id },
             data: { library_version_id: null },
           });
+          const deletedVersion = await material();
+          await tx.academy_library_versions.update({
+            where: { id: deletedVersion.version.id },
+            data: { deleted_at: new Date() },
+          });
+          await tx.academy_subcategories.update({
+            where: { id: subs[2].id },
+            data: { sort_order: -1 },
+          });
+
+          const homeSections = await listHomeMaterialSections(tx);
+          const fixtureSections = homeSections.filter(
+            (section) => section.categoryId === category.id,
+          );
+          assert.deepEqual(
+            fixtureSections.map((section) => ({
+              subcategory: section.subcategoryId,
+              ids: section.materials.map((item) => item.id),
+            })),
+            [
+              { subcategory: subs[2].id, ids: [sameCategory.post.id] },
+              { subcategory: subs[0].id, ids: [newer.post.id, multi.post.id] },
+              { subcategory: subs[1].id, ids: [multi.post.id] },
+            ],
+          );
+          assert.equal(
+            fixtureSections[1].materials[0].title,
+            "Material & apoio",
+          );
+          assert.ok(
+            !homeSections.some(
+              (section) => section.categoryId === disabledCategory.id,
+            ),
+          );
 
           const rows = await listComplementaryMaterials(
             {

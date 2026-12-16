@@ -12,8 +12,6 @@ export function CategoryFilter({ categories }: { categories: HomeCategory[] }) {
     (slug) => categories.filter((category) => category.slug === slug),
   );
 
-  if (navigationCategories.length === 0) return null;
-
   function scrollToCategory(
     event: MouseEvent<HTMLAnchorElement>,
     targetId: string,
@@ -59,7 +57,7 @@ export function CategoryFilter({ categories }: { categories: HomeCategory[] }) {
 
   return (
     <nav
-      aria-label="Categorias de vídeos"
+      aria-label="Atalhos de conteúdo"
       className="home-category-filter scroll-fade-x overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <div className="home-category-track flex w-max gap-2">
@@ -76,6 +74,15 @@ export function CategoryFilter({ categories }: { categories: HomeCategory[] }) {
             {category.label}
           </a>
         ))}
+        <a
+          href="/biblioteca?category=3&subcategory=15"
+          className={cn(
+            buttonVariants({ variant: "secondary", size: "default" }),
+            "home-category-link",
+          )}
+        >
+          Código de ética
+        </a>
       </div>
     </nav>
   );

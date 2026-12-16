@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ProtectedContentLoading } from "@/components/home/protected-shell-loading";
 import { HomeContent } from "@/components/home/home-content";
+import { ProtectedContentLoading } from "@/components/home/protected-shell-loading";
 import { ShortsFeed } from "@/components/home/shorts-feed";
 import { ShortsPageSkeleton } from "@/components/home/shorts-loading";
 import { requireUser } from "@/lib/auth/session";
 import { getHomeCatalog, searchHomeVideos } from "@/lib/home/catalog";
+import { listHomeMaterialSections } from "@/lib/home/materials";
 import { getHomeSection, normalizeHomeSearch } from "@/lib/home/navigation";
 import { listShorts } from "@/lib/home/shorts";
 
@@ -61,10 +62,12 @@ async function HomePageContent({
     );
   }
   await requireUser();
-  const catalog =
+  const [catalog, materialSections] = await Promise.all([
     !query && (section.id === "home" || section.id === "categoria")
-      ? await getHomeCatalog()
-      : null;
+      ? getHomeCatalog()
+      : null,
+    !query && section.id === "home" ? listHomeMaterialSections() : [],
+  ]);
   const searchResults = query ? await searchHomeVideos(query, 24) : [];
 
   return (
@@ -74,6 +77,7 @@ async function HomePageContent({
       catalog={catalog}
       libraryPages={null}
       searchResults={searchResults}
+      materialSections={materialSections}
     />
   );
 }
