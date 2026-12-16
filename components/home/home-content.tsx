@@ -15,8 +15,10 @@ import {
 } from "@/components/ui/empty";
 import type { HomeCatalog, HomeSearchResult } from "@/lib/home/catalog";
 import type { LibraryPage } from "@/lib/home/library";
+import type { HomeMaterialSection } from "@/lib/home/materials";
 import { getHomeSection } from "@/lib/home/navigation";
 import { CategoryChooser } from "./category-chooser";
+import { HomeMaterials } from "./home-materials";
 import { HomeShowcase } from "./home-showcase";
 import { LibraryContent } from "./library-content";
 
@@ -26,12 +28,14 @@ export function HomeContent({
   catalog,
   libraryPages,
   searchResults,
+  materialSections = [],
 }: {
   section: ReturnType<typeof getHomeSection>;
   query: string;
   catalog: HomeCatalog | null;
   libraryPages: LibraryPage[] | null;
   searchResults: HomeSearchResult[];
+  materialSections?: HomeMaterialSection[];
 }) {
   if (query) {
     return (
@@ -113,7 +117,7 @@ export function HomeContent({
             featuredSettings={catalog.featuredSettings}
             categorySections={catalog.categorySections}
           />
-        ) : (
+        ) : materialSections.length === 0 ? (
           <Empty className="min-h-80 flex-none py-16">
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -125,7 +129,8 @@ export function HomeContent({
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
-        )}
+        ) : null}
+        <HomeMaterials sections={materialSections} />
       </main>
     );
   }
