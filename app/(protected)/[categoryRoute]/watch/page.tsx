@@ -63,6 +63,7 @@ export default async function VideoWatchRoute({
       materials={materials}
       viewer={{ name: user.name, rca: user.codigorca }}
       resumePositionSeconds={progress?.resumePositionSeconds ?? 0}
+      videoCompleted={!!progress?.completedAt}
       isStudioAdmin={user.isStudioAdmin}
       autoPlay={autoPlay}
     />

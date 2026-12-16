@@ -163,6 +163,7 @@ export interface VideoWatchPage {
   commentsNextCursor: VideoCommentCursor | null;
   relatedVideos: RecentVideo[];
   nextVideo: RecentVideo | null;
+  subcategoryComplete: boolean;
 }
 
 const CATEGORY_VIDEO_SORTS = new Set<CategoryVideoSort>([
@@ -1324,7 +1325,7 @@ export async function getVideoWatchPage(
       "subcategory.sort_order as subcategoryOrder",
     ])
     .execute();
-  const { relatedIds, nextVideoId } = relatedVideoSequence(
+  const { relatedIds, nextVideoId, subcategoryComplete } = relatedVideoSequence(
     placements.filter((row) => extractVimeoId(row.vimeo, row.video_location)),
     videoRow.id,
   );
@@ -1381,6 +1382,7 @@ export async function getVideoWatchPage(
     commentsNextCursor: commentsPage.nextCursor,
     relatedVideos,
     nextVideo: relatedVideos.find((video) => video.id === nextVideoId) ?? null,
+    subcategoryComplete,
   };
 }
 
