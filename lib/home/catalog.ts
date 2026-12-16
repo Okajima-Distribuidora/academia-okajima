@@ -6,6 +6,7 @@ import { videoWatchHref } from "@/lib/home/navigation";
 import { getVideoReactionSummary } from "@/lib/home/video-reactions";
 import { hasActiveFeaturedCategory } from "@/lib/studio/featured/category-eligibility";
 import { getVimeoVideoPresentation } from "@/lib/vimeo/videos";
+import { relatedVideoSequence } from "./related-video-order";
 import { watchableVideoPrivacies } from "./video-access";
 
 export interface HomeCategory {
@@ -161,6 +162,7 @@ export interface VideoWatchPage {
   comments: VideoComment[];
   commentsNextCursor: VideoCommentCursor | null;
   relatedVideos: RecentVideo[];
+  nextVideo: RecentVideo | null;
 }
 
 const CATEGORY_VIDEO_SORTS = new Set<CategoryVideoSort>([
@@ -1296,24 +1298,55 @@ export async function getVideoWatchPage(
 
   if (!videoRow) return null;
 
-  const relatedRows = await publicVideosQuery()
-    .where("id", "in", videoIds)
-    .where("id", "!=", videoRow.id)
+  const placements = await readyVideosQuery()
+    .innerJoin(
+      "academy_video_subcategories as placement",
+      "placement.video_id",
+      "videos.id",
+    )
+    .innerJoin(
+      "academy_subcategories as subcategory",
+      "subcategory.id",
+      "placement.subcategory_id",
+    )
+    .where("subcategory.category_id", "=", categoryRow.id)
+    .where("subcategory.is_active", "=", 1)
+    .where((eb) =>
+      eb.or([eb("videos.privacy", "=", 0), eb("videos.id", "=", videoRow.id)]),
+    )
     .select([
-      "id",
-      "video_id",
-      "title",
-      "description",
-      "duration",
-      "vimeo",
-      "video_location",
-      "time",
-      "views",
+      "videos.id",
+      "videos.time",
+      "videos.vimeo",
+      "videos.video_location",
+      "placement.subcategory_id as subcategoryId",
+      "placement.sort_order as videoOrder",
+      "subcategory.sort_order as subcategoryOrder",
     ])
-    .orderBy("time", "desc")
-    .orderBy("id", "desc")
-    .limit(12)
     .execute();
+  const { relatedIds, nextVideoId } = relatedVideoSequence(
+    placements.filter((row) => extractVimeoId(row.vimeo, row.video_location)),
+    videoRow.id,
+  );
+  const relatedRows = relatedIds.length
+    ? await publicVideosQuery()
+        .where("id", "in", relatedIds)
+        .select([
+          "id",
+          "video_id",
+          "title",
+          "description",
+          "duration",
+          "vimeo",
+          "video_location",
+          "time",
+          "views",
+        ])
+        .execute()
+    : [];
+  relatedRows.sort(
+    (a, b) => relatedIds.indexOf(a.id) - relatedIds.indexOf(b.id),
+  );
   const categoryLabels = new Map(
     [videoRow, ...relatedRows].map((video) => [
       video.id,
@@ -1347,6 +1380,7 @@ export async function getVideoWatchPage(
     comments: commentsPage.comments,
     commentsNextCursor: commentsPage.nextCursor,
     relatedVideos,
+    nextVideo: relatedVideos.find((video) => video.id === nextVideoId) ?? null,
   };
 }
 

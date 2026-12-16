@@ -9,6 +9,7 @@ import {
   normalizeVimeoWatchId,
 } from "@/lib/home/catalog";
 import { getVideoProgress } from "@/lib/home/video-progress";
+import { listComplementaryMaterials } from "@/lib/library/complementary-materials";
 
 export async function generateMetadata({
   params,
@@ -48,14 +49,18 @@ export default async function VideoWatchRoute({
   );
   if (!page) notFound();
 
-  const progress = await getVideoProgress({
-    userId: Number(user.id),
-    videoId: page.video.id,
-  });
+  const [progress, materials] = await Promise.all([
+    getVideoProgress({ userId: Number(user.id), videoId: page.video.id }),
+    listComplementaryMaterials({
+      categoryIds: [Number(page.category.id)],
+      subcategoryIds: page.subcategories.map((sub) => Number(sub.id)),
+    }),
+  ]);
 
   return (
     <VideoWatchContent
       page={page}
+      materials={materials}
       viewer={{ name: user.name, rca: user.codigorca }}
       resumePositionSeconds={progress?.resumePositionSeconds ?? 0}
       isStudioAdmin={user.isStudioAdmin}

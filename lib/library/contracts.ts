@@ -1,5 +1,15 @@
 import type { LibraryPublicationIssue } from "./publication";
 
+export interface LibraryComplementaryMaterial {
+  id: number;
+  title: string;
+  fileName: string;
+  mime: string;
+  bytes: number;
+  versionId: string;
+  cover: boolean;
+}
+
 export type LibraryPrivacy = "public" | "private" | "unlisted";
 export interface LibraryFolder {
   id: number;
