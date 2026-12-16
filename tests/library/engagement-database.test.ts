@@ -21,6 +21,7 @@ test("local engagement: retries, concurrency, versions, authorization and aggreg
     data: {
       title: `engagement-test-${randomUUID()}`,
       active: 1,
+      library_privacy: "public",
       library_cover_path: "test/cover.png",
       library_version_id: versionId,
     },
@@ -47,6 +48,7 @@ test("local engagement: retries, concurrency, versions, authorization and aggreg
         checksum: "test",
         user_id: user.id,
         page_count: 2,
+        status: "ready",
       },
     });
     await Promise.all([
@@ -89,7 +91,14 @@ test("local engagement: retries, concurrency, versions, authorization and aggreg
     await recordReading(post.id, user.id, {
       ...checkpoint,
       sequence: 2,
-      pages: { 1: 15000, 2: 5000 },
+      pages: { 1: 30000, 2: 15000 },
+    });
+    assert.equal((await libraryEngagement(post.id)).completed, 0);
+    await age();
+    await recordReading(post.id, user.id, {
+      ...checkpoint,
+      sequence: 3,
+      pages: { 1: 30000, 2: 30000 },
     });
     assert.equal((await libraryEngagement(post.id)).completed, 1);
     await recordReading(post.id, user.id, checkpoint);

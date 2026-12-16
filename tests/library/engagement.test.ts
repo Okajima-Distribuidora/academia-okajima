@@ -14,8 +14,10 @@ test("reading distinguishes opening, initiation and every consulted page", () =>
   });
   assert.equal(readingProgress({ 1: 15000 }, 2).started, true);
   assert.equal(readingProgress({ 2: 15000 }, 2).completed, false);
-  assert.equal(readingProgress({ 1: 5000, 2: 5000 }, 2).completed, true);
-  assert.equal(readingProgress({ 1: 4999 }, 1).completed, false);
+  assert.equal(readingProgress({ 1: 30000, 2: 30000 }, 2).completed, true);
+  assert.equal(readingProgress({ 1: 29999 }, 1).completed, false);
+  assert.equal(readingProgress({ 1: 30000, 2: 29999 }, 2).completed, false);
+  assert.equal(readingProgress({ 1: 5000 }, 1).consulted, 0);
 });
 test("cumulative checkpoints do not duplicate time and respect wall-clock budget", () => {
   const previous = { 1: 5000 };

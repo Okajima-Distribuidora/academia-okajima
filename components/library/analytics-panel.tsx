@@ -294,9 +294,9 @@ export function LibraryAnalyticsPanel({
               className="text-sm text-muted-foreground"
             >
               Leitura estimada das sessões abertas no período: iniciada após 15
-              segundos ativos; PDF percorrido após 5 segundos em cada página.
-              Páginas e situação referem-se à última versão consultada nesse
-              período.
+              segundos ativos; PDF percorrido após 30 segundos ativos em cada
+              página. Trocar de aba ou sair da janela pausa a contagem. Páginas
+              e situação referem-se à última versão consultada nesse período.
             </p>
             {report.total > 0 && (
               <Pagination aria-label="Paginação de pessoas">

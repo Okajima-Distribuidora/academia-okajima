@@ -10,17 +10,20 @@ import {
   IconZoomIn,
   IconZoomOut,
 } from "@tabler/icons-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/TextLayer.css";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { libraryAssetUrl, useLibraryAccess } from "@/hooks/queries/use-library";
 import { useLibraryReading } from "@/hooks/queries/use-library-reading";
 import { preloadAdjacentPdfPages } from "@/lib/library/pdf-page-preload";
 import { cn } from "@/lib/utils";
+import { PdfContinuousPages, scrollToPdfPage } from "./pdf-continuous-pages";
 import { PdfReaderLoading } from "./pdf-reader-loading";
+import { PdfReadingModeSwitch } from "./pdf-reading-mode-switch";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
@@ -51,6 +54,9 @@ export default function PdfReaderClient({
   const [fullscreenSupported, setFullscreenSupported] = useState(false);
   const [fullscreenError, setFullscreenError] = useState(false);
   const [rendered, setRendered] = useState("");
+  const [continuous, setContinuous] = useState(false);
+  const [continuousRendered, setContinuousRendered] = useState("");
+  const modeId = useId();
   const documentKey = `${access.data?.url}:${attempt}`;
   const [loadedDocument, setLoadedDocument] = useState<{
     key: string;
@@ -60,8 +66,27 @@ export default function PdfReaderClient({
   const pageKey = `${access.data?.url}:${attempt}:${page}:${renderWidth}`;
   const busy = access.isPending || access.isFetching;
   const documentReady = pages > 0 && !failed && !access.error && !busy;
-  const ready = documentReady && rendered === pageKey;
+  const ready =
+    documentReady &&
+    (continuous ? continuousRendered === pageKey : rendered === pageKey);
   const canDownload = !!access.data && !access.error && !busy;
+  const onContinuousPageRendered = useCallback(
+    (number: number | null) => {
+      setContinuousRendered(
+        number === null ? "" : `${documentKey}:${number}:${renderWidth}`,
+      );
+    },
+    [documentKey, renderWidth],
+  );
+  const onPdfError = useCallback(() => setFailed(true), []);
+  function changePage(number: number) {
+    const next = Math.max(1, Math.min(pages, number));
+    setPage(next);
+    if (container.current) {
+      if (continuous) scrollToPdfPage(container.current, next);
+      else container.current.scrollTop = 0;
+    }
+  }
   useEffect(() => {
     if (!ready || loadedDocument?.key !== documentKey) return;
     let cancelled = false;
@@ -154,17 +179,19 @@ export default function PdfReaderClient({
           aria-label="Navegação do documento"
           className="flex items-center gap-1 rounded-lg border bg-muted/40 p-1"
         >
-          <Button
-            variant="ghost"
-            size="icon"
-            disabled={!documentReady || page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-            aria-label="Página anterior"
-          >
-            <IconChevronLeft />
-          </Button>
+          {!continuous && (
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled={!documentReady || page <= 1}
+              onClick={() => changePage(page - 1)}
+              aria-label="Página anterior"
+            >
+              <IconChevronLeft />
+            </Button>
+          )}
           <span
-            className="min-w-32 text-center text-sm tabular-nums"
+            className="inline-flex h-9 min-w-32 items-center justify-center px-3 text-center text-sm tabular-nums"
             aria-live="polite"
           >
             {documentReady
@@ -173,17 +200,33 @@ export default function PdfReaderClient({
                 ? "Páginas indisponíveis"
                 : "Carregando páginas…"}
           </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            disabled={!documentReady || page >= pages}
-            onClick={() => setPage((p) => p + 1)}
-            aria-label="Próxima página"
-          >
-            <IconChevronRight />
-          </Button>
+          {!continuous && (
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled={!documentReady || page >= pages}
+              onClick={() => changePage(page + 1)}
+              aria-label="Próxima página"
+            >
+              <IconChevronRight />
+            </Button>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Field orientation="horizontal" className="w-auto gap-3">
+            <FieldLabel htmlFor={modeId}>Leitura:</FieldLabel>
+            <PdfReadingModeSwitch
+              id={modeId}
+              continuous={continuous}
+              onContinuousChange={(value) => {
+                setContinuous(value);
+                setContinuousRendered("");
+                setRendered("");
+                if (!value && container.current)
+                  container.current.scrollTop = 0;
+              }}
+            />
+          </Field>
           <div
             role="group"
             aria-label="Zoom do documento"
@@ -315,7 +358,7 @@ export default function PdfReaderClient({
           ) : (
             access.data && (
               <Document
-                className="mx-auto w-fit shadow-md"
+                className={cn("mx-auto w-fit", !continuous && "shadow-md")}
                 suspense={false}
                 key={documentKey}
                 file={access.data.url}
@@ -328,47 +371,66 @@ export default function PdfReaderClient({
                 onPassword={() => setFailed(true)}
                 loading={<PdfReaderLoading />}
               >
-                <Page
-                  key={pageKey}
-                  suspense={false}
-                  onRenderSuccess={() => setRendered(pageKey)}
-                  onRenderError={() => setFailed(true)}
-                  onLoadError={() => setFailed(true)}
-                  pageNumber={page}
-                  width={renderWidth}
-                  loading={
-                    <PdfReaderLoading
-                      title={`Carregando página ${page}…`}
-                      description="Preparando o conteúdo desta página."
+                {continuous ? (
+                  pages > 0 && (
+                    <PdfContinuousPages
+                      key={`${documentKey}:${renderWidth}`}
+                      pages={pages}
+                      width={renderWidth}
+                      initialPage={page}
+                      root={container}
+                      onPageChange={setPage}
+                      onRenderedPage={onContinuousPageRendered}
+                      onError={onPdfError}
                     />
-                  }
-                />
+                  )
+                ) : (
+                  <Page
+                    key={pageKey}
+                    suspense={false}
+                    onRenderSuccess={() => setRendered(pageKey)}
+                    onRenderError={() => setFailed(true)}
+                    onLoadError={() => setFailed(true)}
+                    pageNumber={page}
+                    width={renderWidth}
+                    loading={
+                      <PdfReaderLoading
+                        title={`Carregando página ${page}…`}
+                        description="Preparando o conteúdo desta página."
+                      />
+                    }
+                  />
+                )}
               </Document>
             )
           )}
         </div>
-        <Button
-          variant="outline"
-          size="icon-lg"
-          className="absolute inset-y-0 left-2 my-auto rounded-full shadow-md transition-colors active:not-aria-[haspopup]:translate-y-0 active:bg-primary active:text-primary-foreground sm:left-4"
-          disabled={!documentReady || page <= 1}
-          onClick={() => setPage((current) => current - 1)}
-          aria-label="Página anterior (lateral)"
-          title="Página anterior"
-        >
-          <IconChevronLeft aria-hidden="true" />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon-lg"
-          className="absolute inset-y-0 right-2 my-auto rounded-full shadow-md transition-colors active:not-aria-[haspopup]:translate-y-0 active:bg-primary active:text-primary-foreground sm:right-4"
-          disabled={!documentReady || page >= pages}
-          onClick={() => setPage((current) => current + 1)}
-          aria-label="Próxima página (lateral)"
-          title="Próxima página"
-        >
-          <IconChevronRight aria-hidden="true" />
-        </Button>
+        {!continuous && (
+          <>
+            <Button
+              variant="outline"
+              size="icon-lg"
+              className="absolute inset-y-0 left-2 my-auto rounded-full shadow-md transition-colors active:not-aria-[haspopup]:translate-y-0 active:bg-primary active:text-primary-foreground sm:left-4"
+              disabled={!documentReady || page <= 1}
+              onClick={() => changePage(page - 1)}
+              aria-label="Página anterior (lateral)"
+              title="Página anterior"
+            >
+              <IconChevronLeft aria-hidden="true" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon-lg"
+              className="absolute inset-y-0 right-2 my-auto rounded-full shadow-md transition-colors active:not-aria-[haspopup]:translate-y-0 active:bg-primary active:text-primary-foreground sm:right-4"
+              disabled={!documentReady || page >= pages}
+              onClick={() => changePage(page + 1)}
+              aria-label="Próxima página (lateral)"
+              title="Próxima página"
+            >
+              <IconChevronRight aria-hidden="true" />
+            </Button>
+          </>
+        )}
       </div>
     </section>
   );

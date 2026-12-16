@@ -32,8 +32,8 @@ test("analytics isolates PDF versions and accumulates repeated sessions of the s
     [
       session(1, 1, { 1: 5000 }),
       session(1, 2, { 2: 5000 }),
-      session(2, 1, { 1: 2500 }),
-      session(2, 1, { 1: 2500, 2: 10000 }),
+      session(2, 1, { 1: 15000 }),
+      session(2, 1, { 1: 15000, 2: 30000 }),
     ],
     [{ user_id: 3, created_at: at }],
     [{ user_id: 4, created_at: at }],
@@ -45,7 +45,7 @@ test("analytics isolates PDF versions and accumulates repeated sessions of the s
   assert.equal(report.summary.readers, 1);
   assert.equal(report.rows[0].reading?.completed, false);
   assert.equal(report.rows[1].reading?.completed, true);
-  assert.equal(report.rows[1].activeMs, 15000);
+  assert.equal(report.rows[1].activeMs, 60000);
   assert.equal(report.rows[2].reading, null);
   assert.equal(report.rows[2].downloads, 1);
   assert.equal(report.rows[3].comments, 1);
@@ -102,6 +102,6 @@ test("analytics paginates deterministically, clamps pages and handles empty/malf
     [],
     now,
   );
-  assert.equal(malformed.rows[0].reading?.consulted, 1);
+  assert.equal(malformed.rows[0].reading?.consulted, 0);
   assert.equal(malformed.rows[0].activeMs, 5000);
 });
