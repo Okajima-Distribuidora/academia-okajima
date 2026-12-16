@@ -15,6 +15,67 @@ import {
   createLibraryExcerpt,
   stripLegacyContent,
 } from "../../lib/home/library";
+import { homeShowcaseSections } from "../../lib/home/showcase-sections";
+
+test("home places materials with their videos and preserves groups with only files", () => {
+  const category = {
+    id: "3",
+    slug: "integracao",
+    label: "Integração",
+    description: null,
+    anchorId: "categoria-integracao",
+  };
+  const subcategory = {
+    id: "15",
+    categoryId: "3",
+    slug: "integracao-geral",
+    label: "Integração Geral",
+    description: null,
+  };
+  const material = {
+    id: 7,
+    title: "Código de ética",
+    fileName: "codigo.pdf",
+    mime: "application/pdf",
+    bytes: 100,
+    versionId: "ready-version",
+    cover: false,
+  };
+  const materials = [
+    {
+      categoryId: 3,
+      categoryName: "Integração",
+      subcategoryId: 15,
+      subcategoryName: "Integração Geral",
+      materials: [material],
+    },
+    {
+      categoryId: 3,
+      categoryName: "Integração",
+      subcategoryId: 16,
+      subcategoryName: "Documentos",
+      materials: [material],
+    },
+  ];
+  const sections = homeShowcaseSections(
+    [category],
+    [{ category, subcategories: [{ subcategory, videos: [] }] }],
+    materials,
+  );
+  assert.equal(sections.length, 1);
+  assert.deepEqual(
+    sections[0].subcategories.map((group) => group.subcategory.id),
+    ["15", "16"],
+  );
+  assert.equal(sections[0].subcategories[0].materials, materials[0]);
+  assert.equal(sections[0].subcategories[1].materials, materials[1]);
+  assert.deepEqual(sections[0].subcategories[1].videos, []);
+  assert.equal(
+    homeShowcaseSections([category], [], materials)[0].subcategories.length,
+    2,
+  );
+  assert.deepEqual(homeShowcaseSections([category], [], []), []);
+});
 
 test("home: identifica vídeos Vimeo nos dois formatos usados pelo legado", () => {
   assert.equal(extractVimeoId("1131716018", ""), "1131716018");

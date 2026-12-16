@@ -3,10 +3,15 @@
 import { useLenis } from "lenis/react";
 import type { MouseEvent } from "react";
 import { buttonVariants } from "@/components/ui/button";
-import type { HomeCategory } from "@/lib/home/catalog";
+import type { HomeCategoryNavigation } from "@/lib/home/catalog";
+import { ethicsLibraryHref } from "@/lib/home/navigation";
 import { cn } from "@/lib/utils";
 
-export function CategoryFilter({ categories }: { categories: HomeCategory[] }) {
+export function CategoryFilter({
+  categories,
+}: {
+  categories: HomeCategoryNavigation[];
+}) {
   const lenis = useLenis();
   const navigationCategories = ["integracao", "industria", "okacast"].flatMap(
     (slug) => categories.filter((category) => category.slug === slug),
@@ -75,7 +80,7 @@ export function CategoryFilter({ categories }: { categories: HomeCategory[] }) {
           </a>
         ))}
         <a
-          href="/biblioteca?category=3&subcategory=15"
+          href={ethicsLibraryHref(categories)}
           className={cn(
             buttonVariants({ variant: "secondary", size: "default" }),
             "home-category-link",

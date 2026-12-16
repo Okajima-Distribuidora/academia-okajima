@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   categoryHref,
   categorySubcategoryHref,
+  ethicsLibraryHref,
   getHomeSection,
   homeSectionHref,
   homeSections,
@@ -10,6 +11,36 @@ import {
   videoWatchHref,
 } from "../../lib/home/navigation";
 import { absoluteSiteUrl } from "../../lib/site-url";
+
+test("ethics shortcut resolves the classification IDs in each environment", () => {
+  for (const [categoryId, subcategoryId] of [
+    ["3", "15"],
+    ["8", "32"],
+  ]) {
+    assert.equal(
+      ethicsLibraryHref([
+        {
+          id: categoryId,
+          slug: "integracao",
+          label: "Integração",
+          description: null,
+          anchorId: "categoria-integracao",
+          subcategories: [
+            {
+              id: subcategoryId,
+              categoryId,
+              slug: "integracao-geral",
+              label: "Integração Geral",
+              description: null,
+            },
+          ],
+        },
+      ]),
+      `/biblioteca?category=${categoryId}&subcategory=${subcategoryId}`,
+    );
+  }
+  assert.equal(ethicsLibraryHref([]), "/biblioteca");
+});
 
 test("site URL: aceita domínio sem protocolo ao gerar o link do vídeo", (t) => {
   const previousUrl = process.env.APP_URL;

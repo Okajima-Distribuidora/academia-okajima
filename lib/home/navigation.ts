@@ -1,3 +1,17 @@
+import type { HomeCategoryNavigation } from "./catalog";
+
+export function ethicsLibraryHref(
+  categories: readonly HomeCategoryNavigation[],
+) {
+  const category = categories.find((item) => item.slug === "integracao");
+  const subcategory = category?.subcategories.find(
+    (item) => item.slug === "integracao-geral",
+  );
+  return category && subcategory
+    ? `/biblioteca?category=${category.id}&subcategory=${subcategory.id}`
+    : "/biblioteca";
+}
+
 export const homeSections = [
   {
     id: "home",
