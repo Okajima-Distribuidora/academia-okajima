@@ -76,14 +76,12 @@ export function videoEndAction({
   return autoPlay && hasNextVideo ? "next-video" : "stop";
 }
 
-export function prioritizeCompletedMaterials({
-  videoCompleted,
+export function prioritizeFinalLessonMaterials({
   subcategoryComplete,
   hasMaterials,
 }: {
-  videoCompleted: boolean;
   subcategoryComplete: boolean;
   hasMaterials: boolean;
 }) {
-  return videoCompleted && subcategoryComplete && hasMaterials;
+  return subcategoryComplete && hasMaterials;
 }

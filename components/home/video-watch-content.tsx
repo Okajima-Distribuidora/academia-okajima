@@ -28,7 +28,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { VideoWatchPage } from "@/lib/home/catalog";
 import { videoWatchHref } from "@/lib/home/navigation";
 import {
-  prioritizeCompletedMaterials,
+  prioritizeFinalLessonMaterials,
   videoEndAction,
 } from "@/lib/home/related-video-order";
 import type { LibraryComplementaryMaterial } from "@/lib/library/contracts";
@@ -158,9 +158,10 @@ function RelatedVideos({
         <TabsContent value="materials" className="flex flex-col gap-4">
           {materialsPrioritized && (
             <Alert role="status">
-              <AlertTitle>Vídeos da subcategoria concluídos</AlertTitle>
+              <AlertTitle>Materiais recomendados</AlertTitle>
               <AlertDescription>
-                Confira os materiais complementares antes de continuar.
+                Confira os materiais complementares desta etapa antes de
+                continuar.
               </AlertDescription>
             </Alert>
           )}
@@ -236,7 +237,6 @@ export function VideoWatchContent({
   materials,
   viewer,
   resumePositionSeconds,
-  videoCompleted = false,
   isStudioAdmin,
   autoPlay = false,
   guest = false,
@@ -246,7 +246,6 @@ export function VideoWatchContent({
   viewer?: WatchViewer;
   guest?: boolean;
   resumePositionSeconds: number;
-  videoCompleted?: boolean;
   isStudioAdmin: boolean;
   autoPlay?: boolean;
 }) {
@@ -263,8 +262,7 @@ export function VideoWatchContent({
   } | null>(null);
   const currentPanel =
     relatedPanel?.videoId === page.video.id ? relatedPanel : null;
-  const completedMaterials = prioritizeCompletedMaterials({
-    videoCompleted,
+  const recommendedMaterials = prioritizeFinalLessonMaterials({
     subcategoryComplete: page.subcategoryComplete,
     hasMaterials: materials.length > 0,
   });
@@ -457,17 +455,17 @@ export function VideoWatchContent({
           onAutoPlayChange={setAutoPlayPreference}
           onNavigate={navigateToVideo}
           selectedTab={
-            currentPanel?.tab ?? (completedMaterials ? "materials" : "videos")
+            currentPanel?.tab ?? (recommendedMaterials ? "materials" : "videos")
           }
           materialsPrioritized={
-            currentPanel?.materialsPrioritized ?? completedMaterials
+            currentPanel?.materialsPrioritized ?? recommendedMaterials
           }
           onTabChange={(tab) =>
             setRelatedPanel({
               videoId: page.video.id,
               tab,
               materialsPrioritized:
-                currentPanel?.materialsPrioritized ?? completedMaterials,
+                currentPanel?.materialsPrioritized ?? recommendedMaterials,
             })
           }
         />

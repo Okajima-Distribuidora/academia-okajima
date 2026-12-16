@@ -163,6 +163,21 @@ export async function checkPublicContentBrowser(
     ).toBeVisible();
     await expect(editor.locator(".home-topbar")).toBeVisible();
     await expect(editor.locator(".watch-player")).toBeVisible();
+    assert.equal(
+      await db.academy_video_progress.count({
+        where: { user_id: userId, video_id: videoId },
+      }),
+      0,
+    );
+    await expect(
+      editor.getByRole("tab", {
+        name: "Materiais complementares",
+        exact: true,
+      }),
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(
+      editor.getByText("Materiais recomendados", { exact: true }),
+    ).toBeVisible();
     const privatePlayerUrl = new URL(
       (await editor.locator(".watch-player iframe").getAttribute("src"))!,
     );

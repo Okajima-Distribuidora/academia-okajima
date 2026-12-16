@@ -1,40 +1,29 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  prioritizeCompletedMaterials,
+  prioritizeFinalLessonMaterials,
   relatedVideoSequence,
   type VideoPlacement,
   videoEndAction,
 } from "../../lib/home/related-video-order";
 
-test("reopening a completed final lesson prioritizes materials without autoplay", () => {
+test("loading the final lesson recommends materials without requiring playback or completion", () => {
   assert.equal(
-    prioritizeCompletedMaterials({
-      videoCompleted: true,
+    prioritizeFinalLessonMaterials({
       subcategoryComplete: true,
       hasMaterials: true,
     }),
     true,
   );
   assert.equal(
-    prioritizeCompletedMaterials({
-      videoCompleted: false,
-      subcategoryComplete: true,
-      hasMaterials: true,
-    }),
-    false,
-  );
-  assert.equal(
-    prioritizeCompletedMaterials({
-      videoCompleted: true,
+    prioritizeFinalLessonMaterials({
       subcategoryComplete: false,
       hasMaterials: true,
     }),
     false,
   );
   assert.equal(
-    prioritizeCompletedMaterials({
-      videoCompleted: true,
+    prioritizeFinalLessonMaterials({
       subcategoryComplete: true,
       hasMaterials: false,
     }),
@@ -147,6 +136,13 @@ test("materials take priority at the subcategory boundary before another subcate
   const boundary = relatedVideoSequence(rows, 2);
   assert.equal(boundary.subcategoryComplete, true);
   assert.equal(boundary.nextVideoId, 3);
+  assert.equal(
+    prioritizeFinalLessonMaterials({
+      subcategoryComplete: boundary.subcategoryComplete,
+      hasMaterials: true,
+    }),
+    true,
+  );
   for (const autoPlay of [true, false]) {
     assert.equal(
       videoEndAction({
