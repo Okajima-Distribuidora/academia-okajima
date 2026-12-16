@@ -625,6 +625,7 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                                 />
                               }
                               aria-label={`Editar ${item.title}`}
+                              className="hover:border-primary/35 hover:bg-primary/10! hover:text-primary"
                             >
                               <IconPencil
                                 aria-hidden="true"
@@ -641,6 +642,7 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                                 />
                               }
                               aria-label={`Ver análises de ${item.title}`}
+                              className="hover:border-primary/35 hover:bg-primary/10! hover:text-primary"
                               title="Análises"
                             >
                               <IconChartBar
@@ -658,6 +660,7 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                                 />
                               }
                               aria-label={`Ver comentários de ${item.title}`}
+                              className="hover:border-primary/35 hover:bg-primary/10! hover:text-primary"
                             >
                               <IconMessageCircle
                                 aria-hidden="true"
@@ -668,6 +671,7 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                               variant="ghost"
                               size="icon-sm"
                               aria-label={`Abrir player de ${item.title}`}
+                              className="hover:border-primary/35 hover:bg-primary/10! hover:text-primary"
                               nativeButton={!item.watchHref}
                               render={
                                 item.watchHref ? (
@@ -695,6 +699,7 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                               title="Excluir vídeo"
                               disabled={deletingId !== null}
                               onClick={() => setPendingDeletion(item)}
+                              className="hover:border-primary/35 hover:bg-primary/10! hover:text-primary"
                             >
                               <IconTrash aria-hidden="true" />
                             </Button>
@@ -706,6 +711,7 @@ function ContentTable({ items }: { items: StudioContentItem[] }) {
                                     variant="ghost"
                                     size="icon-sm"
                                     aria-label={`Mais ações para ${item.title}`}
+                                    className="hover:border-primary/35 hover:bg-primary/10! hover:text-primary"
                                   />
                                 }
                               >
