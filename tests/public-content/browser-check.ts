@@ -189,27 +189,25 @@ export async function checkPublicContentBrowser(
       name: "Código de ética",
       exact: true,
     });
-    await expect(ethicsLink).toHaveAttribute(
-      "href",
-      "/biblioteca?category=3&subcategory=15",
-    );
-    const materialsSection = editor.getByRole("region", {
-      name: "Arquivos",
-      exact: true,
+    const ethicsSubcategory = await db.academy_subcategories.findFirst({
+      where: { slug: "integracao-geral", category: { slug: "integracao" } },
     });
+    assert.ok(ethicsSubcategory);
+    const ethicsHref = `/biblioteca?category=${ethicsSubcategory.category_id}&subcategory=${ethicsSubcategory.id}`;
+    await expect(ethicsLink).toHaveAttribute("href", ethicsHref);
+    const materialsSection = editor
+      .locator('section[aria-labelledby^="home-materials-"]')
+      .filter({
+        has: editor.locator(`a[href="/biblioteca/arquivo/${fileId}"]`),
+      });
     const homeFile = materialsSection.locator(
       `a[href="/biblioteca/arquivo/${fileId}"]`,
     );
     await expect(homeFile).toBeVisible();
     assert.ok(
       await materialsSection.evaluate((section) => {
-        const videos = document.querySelector(".home-showcase");
-        return (
-          !videos ||
-          !!(
-            videos.compareDocumentPosition(section) &
-            Node.DOCUMENT_POSITION_FOLLOWING
-          )
+        return !!section.previousElementSibling?.querySelector(
+          'ul[id$="-videos"]',
         );
       }),
     );
@@ -219,10 +217,7 @@ export async function checkPublicContentBrowser(
         path: `${screenshotPrefix}-desktop.png`,
       });
     await ethicsLink.click();
-    await expect(editor).toHaveURL(
-      `${base}/biblioteca?category=3&subcategory=15`,
-      { timeout: 30_000 },
-    );
+    await expect(editor).toHaveURL(`${base}${ethicsHref}`, { timeout: 30_000 });
     await editor.goto(base);
     await editor.getByRole("button", { name: "Escuro", exact: true }).click();
     await expect(editor.locator("html")).toHaveClass(/\bdark\b/);

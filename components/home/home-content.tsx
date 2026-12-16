@@ -17,8 +17,8 @@ import type { HomeCatalog, HomeSearchResult } from "@/lib/home/catalog";
 import type { LibraryPage } from "@/lib/home/library";
 import type { HomeMaterialSection } from "@/lib/home/materials";
 import { getHomeSection } from "@/lib/home/navigation";
+import { homeShowcaseSections } from "@/lib/home/showcase-sections";
 import { CategoryChooser } from "./category-chooser";
-import { HomeMaterials } from "./home-materials";
 import { HomeShowcase } from "./home-showcase";
 import { LibraryContent } from "./library-content";
 
@@ -110,14 +110,18 @@ export function HomeContent({
         tabIndex={-1}
         className="home-content flex min-w-0 flex-1 flex-col outline-none"
       >
-        {catalog.featuredVideos.length > 0 ? (
+        {catalog.featuredVideos.length > 0 || materialSections.length > 0 ? (
           <HomeShowcase
             key="catalog"
             featuredVideos={catalog.featuredVideos}
             featuredSettings={catalog.featuredSettings}
-            categorySections={catalog.categorySections}
+            categorySections={homeShowcaseSections(
+              catalog.categories,
+              catalog.categorySections,
+              materialSections,
+            )}
           />
-        ) : materialSections.length === 0 ? (
+        ) : (
           <Empty className="min-h-80 flex-none py-16">
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -129,8 +133,7 @@ export function HomeContent({
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
-        ) : null}
-        <HomeMaterials sections={materialSections} />
+        )}
       </main>
     );
   }

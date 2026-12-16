@@ -5,10 +5,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import type {
   FeaturedVideo as FeaturedVideoData,
-  HomeCategorySection,
   HomeFeaturedSettings,
 } from "@/lib/home/catalog";
+import type { HomeShowcaseSection } from "@/lib/home/showcase-sections";
 import { FeaturedVideo } from "./featured-video";
+import { HomeMaterials } from "./home-materials";
 import { VideoCarousel } from "./video-carousel";
 
 export function HomeShowcase({
@@ -18,7 +19,7 @@ export function HomeShowcase({
 }: {
   featuredVideos: FeaturedVideoData[];
   featuredSettings: HomeFeaturedSettings;
-  categorySections: HomeCategorySection[];
+  categorySections: HomeShowcaseSection[];
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [progress, setProgress] = useState(0);
@@ -58,8 +59,6 @@ export function HomeShowcase({
     return () => window.cancelAnimationFrame(frameId);
   }, [featuredVideos.length, intervalMs]);
 
-  if (!activeVideo) return null;
-
   function changeFeaturedVideo(direction: -1 | 1) {
     if (featuredVideos.length <= 1) return;
 
@@ -74,14 +73,16 @@ export function HomeShowcase({
 
   return (
     <div className="home-showcase">
-      <FeaturedVideo
-        activeIndex={activeIndex}
-        progress={progress}
-        totalVideos={featuredVideos.length}
-        video={activeVideo}
-        onPrevious={() => changeFeaturedVideo(-1)}
-        onNext={() => changeFeaturedVideo(1)}
-      />
+      {activeVideo && (
+        <FeaturedVideo
+          activeIndex={activeIndex}
+          progress={progress}
+          totalVideos={featuredVideos.length}
+          video={activeVideo}
+          onPrevious={() => changeFeaturedVideo(-1)}
+          onNext={() => changeFeaturedVideo(1)}
+        />
+      )}
       <div id="categorias" className="home-category-sections">
         {categorySections.map(({ category, subcategories }) => (
           <section
@@ -100,16 +101,21 @@ export function HomeShowcase({
               </div>
             </header>
             <div className="home-subcategory-stack">
-              {subcategories.map(({ subcategory, videos }) => (
-                <VideoCarousel
+              {subcategories.map(({ subcategory, videos, materials }) => (
+                <div
                   key={subcategory.id}
-                  headingId={`subcategory-${subcategory.id}-title`}
-                  listId={`subcategory-${subcategory.id}-videos`}
-                  title={subcategory.label}
-                  HeadingIcon={IconTag}
-                  videos={videos}
-                  categorySlug={category.slug}
-                />
+                  data-home-subcategory={subcategory.id}
+                >
+                  <VideoCarousel
+                    headingId={`subcategory-${subcategory.id}-title`}
+                    listId={`subcategory-${subcategory.id}-videos`}
+                    title={subcategory.label}
+                    HeadingIcon={IconTag}
+                    videos={videos}
+                    categorySlug={category.slug}
+                  />
+                  {materials && <HomeMaterials section={materials} />}
+                </div>
               ))}
             </div>
           </section>

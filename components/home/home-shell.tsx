@@ -44,7 +44,7 @@ import {
 import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { loginHref } from "@/lib/auth/return-to";
-import type { HomeCategory, HomeCategoryNavigation } from "@/lib/home/catalog";
+import type { HomeCategoryNavigation } from "@/lib/home/catalog";
 import {
   createPlaybackSidebarState,
   playbackSidebarKey,
@@ -85,7 +85,7 @@ function HomeTopbar({
   isStudioAdmin,
   guest,
 }: {
-  categories: HomeCategory[];
+  categories: HomeCategoryNavigation[];
   isStudioAdmin: boolean;
   guest: boolean;
 }) {
@@ -297,7 +297,7 @@ export function HomeShell({
   children: ReactNode;
   name: string;
   rca: string;
-  categories: HomeCategory[];
+  categories: HomeCategoryNavigation[];
   categoryNavigation: HomeCategoryNavigation[];
   libraryNavigation: LibraryFolder[];
   studioCategories: StudioCategory[];
