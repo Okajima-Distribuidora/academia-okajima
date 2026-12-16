@@ -1,5 +1,5 @@
 export const READING_STARTED_MS = 15_000;
-export const PAGE_CONSULTED_MS = 5_000;
+export const PAGE_CONSULTED_MS = 30_000;
 export const MAX_READING_SESSION_MS = 4 * 60 * 60 * 1000;
 export type PageTimes = Record<string, number>;
 

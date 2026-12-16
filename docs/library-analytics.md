@@ -22,7 +22,7 @@ se combinam páginas de versões distintas. A situação na linha refere-se à
 PDFs percorridos contam pessoas distintas que atingiram o critério em qualquer
 versão selecionada. Não equivalem a comprovação de leitura/compreensão.
 
-Critérios existentes: 15 segundos ativos para leitura iniciada; 5 segundos
+Critérios existentes: 15 segundos ativos para leitura iniciada; 30 segundos
 em cada página para PDF percorrido. O gráfico usa apenas eventos com data
 conhecida (abertura, download, comentário), sem inventar datas de conclusão.
 

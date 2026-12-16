@@ -5,6 +5,7 @@ import {
   MAX_READING_SESSION_MS,
   type PageTimes,
 } from "@/lib/library/engagement-rules";
+import { createReadingClock } from "@/lib/library/reading-clock";
 
 // Telemetry follows the existing watch-time pattern: bounded checkpoints and
 // a keepalive flush, rather than putting a continuous timer in Query's cache.
@@ -37,12 +38,10 @@ export function useLibraryReading({
     let disposed = false;
     let inFlight = false;
     let sequence = 0;
-    let last = performance.now();
-    let activityAt = last;
-    let startedAt = last;
+    const clock = createReadingClock(performance.now());
+    let activityAt = performance.now();
+    let startedAt = activityAt;
     let retryAt = 0;
-    let lastPage: number | null = null;
-    let lastActive = false;
     const active = () => {
       const target = container.current;
       if (
@@ -53,7 +52,9 @@ export function useLibraryReading({
         performance.now() - activityAt > 60_000
       )
         return false;
-      const page = target.querySelector(".react-pdf__Page");
+      const page = target.querySelector(
+        `.react-pdf__Page[data-page-number="${pageRef.current}"]`,
+      );
       if (!page) return false;
       const rect = page.getBoundingClientRect();
       const frame = target.getBoundingClientRect();
@@ -86,7 +87,7 @@ export function useLibraryReading({
         if (response.ok) {
           started = true;
           startedAt = performance.now();
-          last = startedAt;
+          clock.reset(startedAt);
         }
       } catch {
         /* Retry the same session ID; never block reading. */
@@ -99,22 +100,13 @@ export function useLibraryReading({
       const currentPage = pageRef.current;
       const visible = active();
       if (visible && !started) void start();
-      if (
-        started &&
-        now - startedAt < MAX_READING_SESSION_MS &&
-        visible &&
-        lastActive &&
-        currentPage === lastPage &&
-        currentPage
-      ) {
-        const delta = now - last;
-        // Suspended/background timers must not turn into reading time.
-        if (delta >= 0 && delta <= 2500)
-          pages[currentPage] = (pages[currentPage] ?? 0) + Math.floor(delta);
-      }
-      last = now;
-      lastPage = currentPage;
-      lastActive = visible;
+      const delta = clock.sample(
+        now,
+        currentPage,
+        started && now - startedAt < MAX_READING_SESSION_MS && visible,
+      );
+      if (currentPage && delta > 0)
+        pages[currentPage] = (pages[currentPage] ?? 0) + delta;
     }
     async function flush(keepalive = false) {
       sample();
@@ -152,15 +144,16 @@ export function useLibraryReading({
     };
     const pause = () => {
       sample();
-      lastActive = false;
+      clock.pause(performance.now());
       void flush(true);
+    };
+    const resume = () => {
+      activity();
+      clock.resume(performance.now());
     };
     const visibility = () => {
       if (document.hidden) pause();
-      else {
-        activity();
-        last = performance.now();
-      }
+      else resume();
     };
     const timer = setInterval(sample, 1000);
     const checkpoint = setInterval(() => void flush(), 10_000);
@@ -177,8 +170,9 @@ export function useLibraryReading({
       });
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("blur", pause);
-    window.addEventListener("focus", activity);
+    window.addEventListener("focus", resume);
     window.addEventListener("pagehide", pause);
+    window.addEventListener("pageshow", resume);
     return () => {
       disposed = true;
       void flush(true);
@@ -194,8 +188,9 @@ export function useLibraryReading({
         window.removeEventListener(event, activity, true);
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("blur", pause);
-      window.removeEventListener("focus", activity);
+      window.removeEventListener("focus", resume);
       window.removeEventListener("pagehide", pause);
+      window.removeEventListener("pageshow", resume);
     };
   }, [id, versionId, studio, container, enabled]);
 }
