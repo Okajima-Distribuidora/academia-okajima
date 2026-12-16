@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { LibraryStudioEditor } from "@/components/library/studio-editor";
+import { PublicAccessSettings } from "@/components/studio/public-access-settings";
 import { requireStudioUser } from "@/lib/auth/session";
 import { getLibraryAnalytics } from "@/lib/library/analytics";
 import { listLibraryComments } from "@/lib/library/comments";
@@ -32,6 +33,7 @@ export default async function StudioLibraryFilePage({
   ]);
   return (
     <LibraryStudioEditor
+      publicAccessControl={<PublicAccessSettings kind="arquivo" id={id} />}
       id={id}
       folders={catalog.folders}
       initialComments={comments}

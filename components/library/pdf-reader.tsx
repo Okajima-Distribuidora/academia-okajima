@@ -14,6 +14,7 @@ export function PdfReader(props: {
   id: number;
   studio?: boolean;
   version?: string;
+  guest?: boolean;
 }) {
   return (
     <Reader

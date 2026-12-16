@@ -553,6 +553,8 @@ enum LibraryPrivacy {
 }
 
 model pt_posts {
+  public_access Boolean @default(false)
+  public_access_updated_at DateTime? @db.DateTime(3)
   library_deleted_at DateTime? @db.DateTime(3)
   library_privacy LibraryPrivacy @default(unlisted)
   library_read_sessions academy_library_read_sessions[]
@@ -939,6 +941,8 @@ model video_time {
 }
 
 model videos {
+  public_access Boolean @default(false)
+  public_access_updated_at DateTime? @db.DateTime(3)
   featured_substitute_id Int? @unique(map: "videos_featured_substitute_unique")
   featured_reserved_position Int?
   featured_reserved_at DateTime? @db.DateTime(3)

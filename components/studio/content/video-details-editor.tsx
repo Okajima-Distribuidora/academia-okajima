@@ -103,8 +103,10 @@ export function VideoDetailsEditor({
   syncThumbnailAction,
   availableCategories,
   saveCategoriesAction,
+  publicAccessControl,
 }: {
   video: StudioVideoDetails;
+  publicAccessControl?: React.ReactNode;
   availableCategories: StudioCategory[];
   saveCategoriesAction: (
     ids: number[],
@@ -212,7 +214,7 @@ export function VideoDetailsEditor({
           }}
           className="flex min-w-0 flex-1 flex-col"
         >
-          <header className="sticky top-0 flex min-h-24 flex-wrap items-start justify-between gap-4 border-b bg-background/95 px-5 pt-5 pb-4 backdrop-blur sm:px-8 sm:pt-8 lg:px-10 lg:pt-10">
+          <header className="sticky top-15 z-10 flex min-h-24 flex-wrap items-start justify-between gap-4 border-b bg-background px-5 pt-5 pb-4 sm:px-8 sm:pt-8 lg:px-10 lg:pt-10">
             <div className="flex min-w-0 items-center gap-3">
               <Button
                 variant="ghost"
@@ -561,6 +563,7 @@ export function VideoDetailsEditor({
                 title={video.title}
                 savePrivacyAction={updatePrivacyAction}
               />
+              {publicAccessControl}
 
               <section className="rounded-lg border p-4">
                 <p className="text-sm font-semibold text-muted-foreground">
@@ -687,7 +690,7 @@ export function VideoDetailsEditor({
 function VideoCommentsSection({ video }: { video: StudioVideoDetails }) {
   return (
     <main className="flex min-w-0 flex-1 flex-col">
-      <header className="sticky top-0 flex min-h-24 items-start gap-4 border-b bg-background/95 px-5 pt-5 pb-4 backdrop-blur sm:px-8 sm:pt-8 lg:px-10 lg:pt-10">
+      <header className="sticky top-15 z-10 flex min-h-24 items-start gap-4 border-b bg-background px-5 pt-5 pb-4 sm:px-8 sm:pt-8 lg:px-10 lg:pt-10">
         <Button
           variant="ghost"
           size="icon-sm"
@@ -897,7 +900,7 @@ function InfoBlock({
               render={
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant={copied ? "success" : "ghost"}
                   size="icon-sm"
                   className="shrink-0"
                   aria-label="Copiar link do vídeo"
@@ -912,7 +915,7 @@ function InfoBlock({
                       copiedTimer.current = setTimeout(() => {
                         setCopied(false);
                         setTooltipOpen(false);
-                      }, 2000);
+                      }, 3000);
                     } catch {
                       toast.add({
                         title: "Não foi possível copiar o link.",
@@ -923,7 +926,11 @@ function InfoBlock({
                 />
               }
             >
-              <IconCopy aria-hidden="true" />
+              {copied ? (
+                <IconCheck aria-hidden="true" />
+              ) : (
+                <IconCopy aria-hidden="true" />
+              )}
             </TooltipTrigger>
             <TooltipContent>
               {copied ? "Copiado!" : "Copiar link do vídeo"}

@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { VideoDetailsEditor } from "@/components/studio/content/video-details-editor";
 import { VideoEditorLoading } from "@/components/studio/content/video-editor-loading";
 import type { StudioVideoEditorSection } from "@/components/studio/layout/studio-sidebar-context";
+import { PublicAccessSettings } from "@/components/studio/public-access-settings";
 import { requireStudioUser } from "@/lib/auth/session";
 import { listStudioCategories } from "@/lib/studio/categories";
 import {
@@ -171,6 +172,7 @@ async function VideoEditorPageContent({
 
   return (
     <VideoDetailsEditor
+      publicAccessControl={<PublicAccessSettings kind="video" id={video.id} />}
       video={video}
       availableCategories={categories}
       saveCategoriesAction={saveCategoriesAction}

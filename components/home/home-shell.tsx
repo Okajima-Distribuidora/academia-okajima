@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { loginHref } from "@/lib/auth/return-to";
 import type { HomeCategory, HomeCategoryNavigation } from "@/lib/home/catalog";
 import {
   createPlaybackSidebarState,
@@ -82,11 +83,15 @@ function MenuToggle() {
 function HomeTopbar({
   categories,
   isStudioAdmin,
+  guest,
 }: {
   categories: HomeCategory[];
   isStudioAdmin: boolean;
+  guest: boolean;
 }) {
   const pathname = usePathname();
+  const query = useSearchParams().toString();
+  const returnTo = `${pathname}${query ? `?${query}` : ""}`;
   const isStudio = pathname.startsWith("/studio");
   const isLibrary =
     pathname === "/studio/biblioteca" ||
@@ -131,130 +136,149 @@ function HomeTopbar({
   return (
     <header className="home-topbar" data-search-open={searchOpen}>
       <div className="home-topbar-brand flex min-w-0 items-center gap-1 sm:gap-3">
-        <MenuToggle />
-        <AcademyWordmark />
+        {!guest && <MenuToggle />}
+        <AcademyWordmark navigable={!guest} />
       </div>
-      {showHomeCategories ? <CategoryFilter categories={categories} /> : null}
-      <div
-        id="home-topbar-search"
-        className="home-topbar-search"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Pesquisar vídeos"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) setSearchOpen(false);
-        }}
-        onKeyDown={(event) => {
-          if (
-            searchOpen &&
-            event.key === "Escape" &&
-            !event.nativeEvent.isComposing
-          ) {
-            event.preventDefault();
-            setSearchOpen(false);
-          }
-        }}
-      >
-        <HomeSearch
-          inputRef={inputRef}
-          onNavigate={() => setSearchOpen(false)}
-        />
-      </div>
-      <div className="home-topbar-actions flex items-center justify-end gap-1 sm:gap-2">
-        <Button
-          ref={searchTriggerRef}
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="home-topbar-icon home-search-trigger size-11 rounded-full md:size-9"
-          aria-label={searchOpen ? "Fechar pesquisa" : "Abrir pesquisa"}
-          aria-controls="home-topbar-search"
-          aria-expanded={searchOpen}
-          onClick={() => setSearchOpen((open) => !open)}
-        >
-          <IconSearch
-            aria-hidden="true"
-            className="size-5 md:size-4"
-            stroke={1.7}
-          />
-        </Button>
-        {isStudioAdmin && isStudio ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="outline-transparent"
-                  className="home-studio-link size-11 rounded-full p-0 has-data-[icon=inline-start]:pl-0 has-data-[icon=inline-start]:pr-0 md:h-9 md:w-auto md:gap-2 md:px-3 md:has-data-[icon=inline-start]:pl-2 md:has-data-[icon=inline-start]:pr-3"
-                />
-              }
-              aria-label="Criar conteúdo"
-            >
-              <IconPlus
-                data-icon="inline-start"
-                className="size-5"
-                aria-hidden="true"
-                stroke={1.7}
-              />
-              <span className="hidden md:inline">Criar</span>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              sideOffset={8}
-              className="w-56 rounded-xl p-2"
-            >
-              <DropdownMenuGroup>
-                {!isLibrary && (
-                  <DropdownMenuItem
-                    className="h-9 gap-3 rounded-lg px-3 text-sm font-medium"
-                    onClick={openVideoUploadDialog}
-                  >
-                    <IconVideoPlus aria-hidden="true" />
-                    Enviar vídeos
-                  </DropdownMenuItem>
-                )}
-                {!isContent && (
-                  <DropdownMenuItem
-                    className="h-9 gap-3 rounded-lg px-3 text-sm font-medium"
-                    onClick={openFileUploadDialog}
-                  >
-                    <IconFileUpload aria-hidden="true" />
-                    Enviar arquivos
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : isStudioAdmin ? (
+      {!guest && showHomeCategories ? (
+        <CategoryFilter categories={categories} />
+      ) : null}
+      {guest && (
+        <div className="home-topbar-actions flex items-center justify-end">
           <Link
-            href="/studio"
-            aria-label="Academia Studio"
-            title="Academia Studio"
-            aria-current={pathname === "/studio" ? "page" : undefined}
-            className={cn(
-              buttonVariants({ variant: "outline-transparent" }),
-              "home-studio-link size-11 rounded-full p-0 md:h-9 md:w-auto md:gap-2 md:px-3",
-              studioPressed && "is-pressing",
-            )}
-            onPointerDown={() => setStudioPressed(true)}
-            onPointerLeave={() => setStudioPressed(false)}
-            onPointerUp={() => setStudioPressed(false)}
-            onClick={() => {
-              setStudioPressed(true);
-              window.setTimeout(() => setStudioPressed(false), 260);
-            }}
+            href={loginHref(returnTo)}
+            className={buttonVariants({
+              size: "lg",
+              className: "rounded-full px-5",
+            })}
           >
-            <Image
-              src={studioIcon}
-              alt=""
-              width={22}
-              height={22}
-              loading="eager"
-              className="size-5 shrink-0 object-contain md:size-5.5"
-            />
-            <span className="hidden md:inline">Academia Studio</span>
+            Entrar
           </Link>
-        ) : null}
-      </div>
+        </div>
+      )}
+      {!guest && (
+        <div
+          id="home-topbar-search"
+          className="home-topbar-search"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pesquisar vídeos"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setSearchOpen(false);
+          }}
+          onKeyDown={(event) => {
+            if (
+              searchOpen &&
+              event.key === "Escape" &&
+              !event.nativeEvent.isComposing
+            ) {
+              event.preventDefault();
+              setSearchOpen(false);
+            }
+          }}
+        >
+          <HomeSearch
+            inputRef={inputRef}
+            onNavigate={() => setSearchOpen(false)}
+          />
+        </div>
+      )}
+      {!guest && (
+        <div className="home-topbar-actions flex items-center justify-end gap-1 sm:gap-2">
+          <Button
+            ref={searchTriggerRef}
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="home-topbar-icon home-search-trigger size-11 rounded-full md:size-9"
+            aria-label={searchOpen ? "Fechar pesquisa" : "Abrir pesquisa"}
+            aria-controls="home-topbar-search"
+            aria-expanded={searchOpen}
+            onClick={() => setSearchOpen((open) => !open)}
+          >
+            <IconSearch
+              aria-hidden="true"
+              className="size-5 md:size-4"
+              stroke={1.7}
+            />
+          </Button>
+          {isStudioAdmin && isStudio ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="outline-transparent"
+                    className="home-studio-link size-11 rounded-full p-0 has-data-[icon=inline-start]:pl-0 has-data-[icon=inline-start]:pr-0 md:h-9 md:w-auto md:gap-2 md:px-3 md:has-data-[icon=inline-start]:pl-2 md:has-data-[icon=inline-start]:pr-3"
+                  />
+                }
+                aria-label="Criar conteúdo"
+              >
+                <IconPlus
+                  data-icon="inline-start"
+                  className="size-5"
+                  aria-hidden="true"
+                  stroke={1.7}
+                />
+                <span className="hidden md:inline">Criar</span>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                sideOffset={8}
+                className="w-56 rounded-xl p-2"
+              >
+                <DropdownMenuGroup>
+                  {!isLibrary && (
+                    <DropdownMenuItem
+                      className="h-9 gap-3 rounded-lg px-3 text-sm font-medium"
+                      onClick={openVideoUploadDialog}
+                    >
+                      <IconVideoPlus aria-hidden="true" />
+                      Enviar vídeos
+                    </DropdownMenuItem>
+                  )}
+                  {!isContent && (
+                    <DropdownMenuItem
+                      className="h-9 gap-3 rounded-lg px-3 text-sm font-medium"
+                      onClick={openFileUploadDialog}
+                    >
+                      <IconFileUpload aria-hidden="true" />
+                      Enviar arquivos
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : isStudioAdmin ? (
+            <Link
+              href="/studio"
+              aria-label="Academia Studio"
+              title="Academia Studio"
+              aria-current={pathname === "/studio" ? "page" : undefined}
+              className={cn(
+                buttonVariants({ variant: "outline-transparent" }),
+                "home-studio-link size-11 rounded-full p-0 md:h-9 md:w-auto md:gap-2 md:px-3",
+                studioPressed && "is-pressing",
+              )}
+              onPointerDown={() => setStudioPressed(true)}
+              onPointerLeave={() => setStudioPressed(false)}
+              onPointerUp={() => setStudioPressed(false)}
+              onClick={() => {
+                setStudioPressed(true);
+                window.setTimeout(() => setStudioPressed(false), 260);
+              }}
+            >
+              <Image
+                src={studioIcon}
+                alt=""
+                width={22}
+                height={22}
+                loading="eager"
+                className="size-5 shrink-0 object-contain md:size-5.5"
+              />
+              <span className="hidden md:inline">Academia Studio</span>
+            </Link>
+          ) : null}
+        </div>
+      )}
     </header>
   );
 }
@@ -268,6 +292,7 @@ export function HomeShell({
   libraryNavigation,
   studioCategories,
   isStudioAdmin,
+  guest = false,
 }: {
   children: ReactNode;
   name: string;
@@ -277,6 +302,7 @@ export function HomeShell({
   libraryNavigation: LibraryFolder[];
   studioCategories: StudioCategory[];
   isStudioAdmin: boolean;
+  guest?: boolean;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -335,6 +361,7 @@ export function HomeShell({
                 Pular para o conteúdo
               </a>
               <HomeTopbar
+                guest={guest}
                 categories={categories.filter((category) =>
                   categoryNavigation.some(
                     (entry) =>
@@ -345,30 +372,31 @@ export function HomeShell({
                 isStudioAdmin={isStudioAdmin}
               />
               <div className="flex min-w-0 flex-1">
-                {isAdmin ? (
-                  <AdminSidebar name={name} rca={rca} />
-                ) : isStudio ? (
-                  <StudioSidebar name={name} rca={rca} />
-                ) : pathname.startsWith("/biblioteca") ? (
-                  <LibrarySidebar
-                    folders={libraryNavigation}
-                    name={name}
-                    rca={rca}
-                    isStudioAdmin={isStudioAdmin}
-                  />
-                ) : (
-                  <HomeSidebar
-                    onNavigateShorts={() => {
-                      startShortsTransition(() =>
-                        router.push("/?secao=shorts"),
-                      );
-                    }}
-                    name={name}
-                    rca={rca}
-                    categories={categoryNavigation}
-                    isStudioAdmin={isStudioAdmin}
-                  />
-                )}
+                {!guest &&
+                  (isAdmin ? (
+                    <AdminSidebar name={name} rca={rca} />
+                  ) : isStudio ? (
+                    <StudioSidebar name={name} rca={rca} />
+                  ) : pathname.startsWith("/biblioteca") ? (
+                    <LibrarySidebar
+                      folders={libraryNavigation}
+                      name={name}
+                      rca={rca}
+                      isStudioAdmin={isStudioAdmin}
+                    />
+                  ) : (
+                    <HomeSidebar
+                      onNavigateShorts={() => {
+                        startShortsTransition(() =>
+                          router.push("/?secao=shorts"),
+                        );
+                      }}
+                      name={name}
+                      rca={rca}
+                      categories={categoryNavigation}
+                      isStudioAdmin={isStudioAdmin}
+                    />
+                  ))}
                 <div className="flex min-w-0 flex-1 flex-col">
                   {shortsPending ? <ShortsPageSkeleton /> : children}
                 </div>

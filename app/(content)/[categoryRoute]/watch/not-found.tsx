@@ -9,8 +9,10 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { getCurrentUser } from "@/lib/auth/session";
 
-export default function VideoNotFound() {
+export default async function VideoNotFound() {
+  const user = await getCurrentUser();
   return (
     <main
       id="conteudo"
@@ -30,12 +32,14 @@ export default function VideoNotFound() {
             conta.
           </EmptyDescription>
         </EmptyHeader>
-        <EmptyContent>
-          <Link href="/" className={buttonVariants()}>
-            <IconHome data-icon="inline-start" aria-hidden="true" />
-            Voltar para o início
-          </Link>
-        </EmptyContent>
+        {user && (
+          <EmptyContent>
+            <Link href="/" className={buttonVariants()}>
+              <IconHome data-icon="inline-start" aria-hidden="true" />
+              Voltar para o início
+            </Link>
+          </EmptyContent>
+        )}
       </Empty>
     </main>
   );

@@ -31,10 +31,12 @@ export default function PdfReaderClient({
   id,
   studio = false,
   version,
+  guest = false,
 }: {
   id: number;
   studio?: boolean;
   version?: string;
+  guest?: boolean;
 }) {
   const access = useLibraryAccess(id, studio, version);
   const [page, setPage] = useState(1);
@@ -77,6 +79,7 @@ export default function PdfReaderClient({
     };
   }, [documentKey, loadedDocument, page, ready]);
   useLibraryReading({
+    enabled: !guest,
     id,
     versionId: version ?? access.data?.versionId,
     studio,

@@ -14,6 +14,7 @@ export function VideoProgressPlayer({
   resumePositionSeconds,
   isStudioAdmin,
   autoPlay = false,
+  guest = false,
   onEnded,
 }: {
   videoId: number;
@@ -22,6 +23,7 @@ export function VideoProgressPlayer({
   resumePositionSeconds: number;
   isStudioAdmin: boolean;
   autoPlay?: boolean;
+  guest?: boolean;
   onEnded?: () => void;
 }) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -53,7 +55,8 @@ export function VideoProgressPlayer({
   }, [isStudioAdmin, vimeoId]);
 
   useEffect(() => {
-    if (!iframeRef.current) return;
+    // Visitors use the same player without authenticated telemetry or progress writes.
+    if (guest || !iframeRef.current) return;
 
     let disposed = false;
     let player: Player | null = null;
@@ -220,7 +223,7 @@ export function VideoProgressPlayer({
       playerRef.current = null;
       player?.unload().catch(() => undefined);
     };
-  }, [autoPlay, resumePositionSeconds, videoId]);
+  }, [autoPlay, guest, resumePositionSeconds, videoId]);
 
   return (
     <div className="watch-player">

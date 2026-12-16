@@ -51,6 +51,9 @@ jobs:
       - name: Library tests
         run: npm run test:library
 
+      - name: Public content and login return URL tests
+        run: node --conditions=react-server --import tsx --test tests/auth/return-to.test.ts tests/public-content/access-database.test.ts
+
       - name: Admin and video ordering tests
         run: node --conditions=react-server --import tsx --test tests/admin/users.test.ts tests/studio/video-layout-position.test.ts
 

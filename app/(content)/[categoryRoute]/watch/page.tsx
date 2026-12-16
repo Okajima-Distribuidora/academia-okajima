@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { VideoWatchContent } from "@/components/home/video-watch-content";
-import { requireUser } from "@/lib/auth/session";
+import { getCurrentUser } from "@/lib/auth/session";
 import {
   getVideoWatchPage,
   normalizeCategoryRoute,
@@ -40,20 +40,26 @@ export default async function VideoWatchRoute({
     "1";
   if (!categorySlug || !vimeoId) notFound();
 
-  const user = await requireUser();
+  const user = await getCurrentUser();
   const page = await getVideoWatchPage(
     categorySlug,
     vimeoId,
-    Number(user.id),
-    user.isStudioAdmin,
+    user ? Number(user.id) : undefined,
+    user?.isStudioAdmin ?? false,
   );
   if (!page) notFound();
 
   const [progress, materials] = await Promise.all([
-    getVideoProgress({ userId: Number(user.id), videoId: page.video.id }),
+    user
+      ? getVideoProgress({
+          userId: Number(user.id),
+          videoId: page.video.id,
+        })
+      : Promise.resolve(null),
     listComplementaryMaterials({
       categoryIds: [Number(page.category.id)],
       subcategoryIds: page.subcategories.map((sub) => Number(sub.id)),
+      publicOnly: !user,
     }),
   ]);
 
@@ -61,11 +67,12 @@ export default async function VideoWatchRoute({
     <VideoWatchContent
       page={page}
       materials={materials}
-      viewer={{ name: user.name, rca: user.codigorca }}
+      viewer={user ? { name: user.name, rca: user.codigorca } : undefined}
+      guest={!user}
       resumePositionSeconds={progress?.resumePositionSeconds ?? 0}
       videoCompleted={!!progress?.completedAt}
-      isStudioAdmin={user.isStudioAdmin}
-      autoPlay={autoPlay}
+      isStudioAdmin={user?.isStudioAdmin ?? false}
+      autoPlay={!!user && autoPlay}
     />
   );
 }

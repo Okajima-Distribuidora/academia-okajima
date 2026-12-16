@@ -3,6 +3,7 @@
 import {
   IconArchive,
   IconArrowLeft,
+  IconCheck,
   IconCopy,
   IconDotsVertical,
   IconDownload,
@@ -11,8 +12,8 @@ import {
   IconPhoto,
 } from "@tabler/icons-react";
 import { Input as AntInput, ConfigProvider } from "antd";
-import Link from "@/components/navigation/app-link";
 import { useEffect, useRef, useState } from "react";
+import Link from "@/components/navigation/app-link";
 import { StudioPageHeader } from "@/components/studio/layout/studio-page-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,7 +61,11 @@ export function LibraryFileDetails({
 
   engagement,
   covers = [],
-}: LibraryEditorData & { coverRevision: number }) {
+  publicAccessControl,
+}: LibraryEditorData & {
+  coverRevision: number;
+  publicAccessControl?: React.ReactNode;
+}) {
   const [title, setTitle] = useState(file.title);
 
   const [description, setDescription] = useState(file.description);
@@ -132,7 +137,7 @@ export function LibraryFileDetails({
             });
         }}
       >
-        <header className="sticky top-0 z-10 flex min-h-24 flex-wrap items-start justify-between gap-4 border-b bg-background/95 px-5 pt-5 pb-4 backdrop-blur sm:px-8 sm:pt-8 lg:px-10 lg:pt-10">
+        <header className="sticky top-15 z-10 flex min-h-24 flex-wrap items-start justify-between gap-4 border-b bg-background px-5 pt-5 pb-4 sm:px-8 sm:pt-8 lg:px-10 lg:pt-10">
           <div className="flex min-w-0 items-center gap-3">
             <Button
               variant="ghost"
@@ -416,6 +421,7 @@ export function LibraryFileDetails({
               disabled={busy}
               onApply={execute}
             />
+            {publicAccessControl}
             <section className="rounded-lg border p-4">
               <p className="text-sm font-semibold text-muted-foreground">
                 Avisos
@@ -516,7 +522,7 @@ function InfoBlock({
               render={
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant={copied ? "success" : "ghost"}
                   size="icon-sm"
                   className="shrink-0"
                   aria-label="Copiar link do arquivo"
@@ -531,7 +537,7 @@ function InfoBlock({
                       copiedTimer.current = setTimeout(() => {
                         setCopied(false);
                         setTooltipOpen(false);
-                      }, 2000);
+                      }, 3000);
                     } catch {
                       toast.add({
                         title: "Não foi possível copiar o link.",
@@ -542,7 +548,11 @@ function InfoBlock({
                 />
               }
             >
-              <IconCopy aria-hidden="true" />
+              {copied ? (
+                <IconCheck aria-hidden="true" />
+              ) : (
+                <IconCopy aria-hidden="true" />
+              )}
             </TooltipTrigger>
             <TooltipContent>
               {copied ? "Copiado!" : "Copiar link do arquivo"}
