@@ -7,6 +7,7 @@ import { VideoShareDialog } from "@/components/home/short-share-dialog";
 import { VideoComments } from "@/components/home/video-comments";
 import { VideoProgressPlayer } from "@/components/home/video-progress-player";
 import { VideoReactions } from "@/components/home/video-reactions";
+import { ComplementaryMaterialsList } from "@/components/library/complementary-materials-list";
 import Link from "@/components/navigation/app-link";
 import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -22,8 +23,10 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { VideoWatchPage } from "@/lib/home/catalog";
 import { videoWatchHref } from "@/lib/home/navigation";
+import type { LibraryComplementaryMaterial } from "@/lib/library/contracts";
 
 interface WatchViewer {
   name: string;
@@ -47,11 +50,13 @@ const AUTOPLAY_PREFERENCE_KEY = "academy.video-autoplay";
 
 function RelatedVideos({
   page,
+  materials,
   autoPlay,
   onAutoPlayChange,
   onNavigate,
 }: {
   page: VideoWatchPage;
+  materials: LibraryComplementaryMaterial[];
   autoPlay: boolean;
   onAutoPlayChange: (checked: boolean) => void;
   onNavigate: (href: string) => void;
@@ -59,55 +64,79 @@ function RelatedVideos({
   return (
     <aside
       className="watch-related flex min-w-0 flex-col gap-4"
-      aria-labelledby="related-videos-title"
+      aria-label="Conteúdos relacionados"
     >
-      <h2 id="related-videos-title" className="text-base font-semibold">
-        Vídeos relacionados
-      </h2>
-      <Field orientation="horizontal" className="justify-between">
-        <FieldLabel htmlFor="video-autoplay">Reprodução automática</FieldLabel>
-        <Switch
-          id="video-autoplay"
-          aria-label="Reprodução automática"
-          checked={autoPlay}
-          onCheckedChange={onAutoPlayChange}
-        />
-      </Field>
-      <Separator />
-      {page.relatedVideos.length > 0 ? (
-        <ul className="flex flex-col gap-3">
-          {page.relatedVideos.map((video) => (
-            <li key={video.id}>
-              <Link
-                href={videoWatchHref(page.category, video)}
-                className="watch-related-card"
-                aria-label={`Abrir ${video.title}`}
-                onClick={(event) => {
-                  event.preventDefault();
-                  onNavigate(videoWatchHref(page.category, video));
-                }}
-              >
-                <RecentVideoCardContent
-                  video={video}
-                  sizes="(max-width: 1023px) 46vw, 168px"
-                />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <Empty className="min-h-52 flex-none py-8">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <IconVideo aria-hidden="true" stroke={1.6} />
-            </EmptyMedia>
-            <EmptyTitle>Sem relacionados</EmptyTitle>
-            <EmptyDescription>
-              Outros vídeos desta categoria aparecerão aqui.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      )}
+      <Tabs key={page.video.id} defaultValue="videos" className="min-w-0 gap-5">
+        <TabsList
+          variant="line"
+          aria-label="Conteúdos relacionados"
+          className="grid h-auto min-h-12 w-full grid-cols-2 border-b p-0"
+        >
+          <TabsTrigger
+            value="videos"
+            className="h-full px-2 py-2 whitespace-normal"
+          >
+            Vídeos relacionados
+          </TabsTrigger>
+          <TabsTrigger
+            value="materials"
+            className="h-full px-2 py-2 whitespace-normal"
+          >
+            Materiais complementares
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="videos" className="flex flex-col gap-4">
+          <Field orientation="horizontal" className="justify-between">
+            <FieldLabel htmlFor="video-autoplay">
+              Reprodução automática
+            </FieldLabel>
+            <Switch
+              id="video-autoplay"
+              aria-label="Reprodução automática"
+              checked={autoPlay}
+              onCheckedChange={onAutoPlayChange}
+            />
+          </Field>
+          <Separator />
+          {page.relatedVideos.length > 0 ? (
+            <ul className="flex flex-col gap-3">
+              {page.relatedVideos.map((video) => (
+                <li key={video.id}>
+                  <Link
+                    href={videoWatchHref(page.category, video)}
+                    className="watch-related-card"
+                    aria-label={`Abrir ${video.title}`}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      onNavigate(videoWatchHref(page.category, video));
+                    }}
+                  >
+                    <RecentVideoCardContent
+                      video={video}
+                      sizes="(max-width: 1023px) 46vw, 168px"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty className="min-h-52 flex-none py-8">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <IconVideo aria-hidden="true" stroke={1.6} />
+                </EmptyMedia>
+                <EmptyTitle>Sem relacionados</EmptyTitle>
+                <EmptyDescription>
+                  Outros vídeos desta categoria aparecerão aqui.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
+        </TabsContent>
+        <TabsContent value="materials">
+          <ComplementaryMaterialsList materials={materials} />
+        </TabsContent>
+      </Tabs>
     </aside>
   );
 }
@@ -174,12 +203,14 @@ export function VideoWatchSkeleton() {
 
 export function VideoWatchContent({
   page,
+  materials,
   viewer,
   resumePositionSeconds,
   isStudioAdmin,
   autoPlay = false,
 }: {
   page: VideoWatchPage;
+  materials: LibraryComplementaryMaterial[];
   viewer: WatchViewer;
   resumePositionSeconds: number;
   isStudioAdmin: boolean;
@@ -193,7 +224,7 @@ export function VideoWatchContent({
   const [autoPlayEnabled, setAutoPlayEnabled] = useState(false);
   const categoryInitials = initialsFrom(page.category.label);
   const viewerInitials = userInitials(viewer);
-  const nextVideo = page.relatedVideos[0] ?? null;
+  const nextVideo = page.nextVideo;
   const isNavigating = navigatingFromVideoId === page.video.id;
 
   useEffect(() => {
@@ -352,6 +383,7 @@ export function VideoWatchContent({
 
         <RelatedVideos
           page={page}
+          materials={materials}
           autoPlay={autoPlayEnabled}
           onAutoPlayChange={setAutoPlayPreference}
           onNavigate={navigateToVideo}
