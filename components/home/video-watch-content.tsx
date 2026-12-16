@@ -10,6 +10,7 @@ import { VideoReactions } from "@/components/home/video-reactions";
 import { ComplementaryMaterialsList } from "@/components/library/complementary-materials-list";
 import Link from "@/components/navigation/app-link";
 import { useFeedbackRouter as useRouter } from "@/components/navigation/navigation-feedback";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +27,10 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { VideoWatchPage } from "@/lib/home/catalog";
 import { videoWatchHref } from "@/lib/home/navigation";
+import {
+  prioritizeCompletedMaterials,
+  videoEndAction,
+} from "@/lib/home/related-video-order";
 import type { LibraryComplementaryMaterial } from "@/lib/library/contracts";
 
 interface WatchViewer {
@@ -54,19 +59,30 @@ function RelatedVideos({
   autoPlay,
   onAutoPlayChange,
   onNavigate,
+  selectedTab,
+  onTabChange,
+  materialsPrioritized,
 }: {
   page: VideoWatchPage;
   materials: LibraryComplementaryMaterial[];
   autoPlay: boolean;
   onAutoPlayChange: (checked: boolean) => void;
   onNavigate: (href: string) => void;
+  selectedTab: string;
+  onTabChange: (value: string) => void;
+  materialsPrioritized: boolean;
 }) {
   return (
     <aside
       className="watch-related flex min-w-0 flex-col gap-4"
       aria-label="Conteúdos relacionados"
     >
-      <Tabs key={page.video.id} defaultValue="videos" className="min-w-0 gap-5">
+      <Tabs
+        key={page.video.id}
+        value={selectedTab}
+        onValueChange={onTabChange}
+        className="min-w-0 gap-5"
+      >
         <TabsList
           variant="line"
           aria-label="Conteúdos relacionados"
@@ -133,7 +149,15 @@ function RelatedVideos({
             </Empty>
           )}
         </TabsContent>
-        <TabsContent value="materials">
+        <TabsContent value="materials" className="flex flex-col gap-4">
+          {materialsPrioritized && (
+            <Alert role="status">
+              <AlertTitle>Vídeos da subcategoria concluídos</AlertTitle>
+              <AlertDescription>
+                Confira os materiais complementares antes de continuar.
+              </AlertDescription>
+            </Alert>
+          )}
           <ComplementaryMaterialsList materials={materials} />
         </TabsContent>
       </Tabs>
@@ -206,6 +230,7 @@ export function VideoWatchContent({
   materials,
   viewer,
   resumePositionSeconds,
+  videoCompleted = false,
   isStudioAdmin,
   autoPlay = false,
 }: {
@@ -213,6 +238,7 @@ export function VideoWatchContent({
   materials: LibraryComplementaryMaterial[];
   viewer: WatchViewer;
   resumePositionSeconds: number;
+  videoCompleted?: boolean;
   isStudioAdmin: boolean;
   autoPlay?: boolean;
 }) {
@@ -222,6 +248,18 @@ export function VideoWatchContent({
     number | null
   >(null);
   const [autoPlayEnabled, setAutoPlayEnabled] = useState(false);
+  const [relatedPanel, setRelatedPanel] = useState<{
+    videoId: number;
+    tab: string;
+    materialsPrioritized: boolean;
+  } | null>(null);
+  const currentPanel =
+    relatedPanel?.videoId === page.video.id ? relatedPanel : null;
+  const completedMaterials = prioritizeCompletedMaterials({
+    videoCompleted,
+    subcategoryComplete: page.subcategoryComplete,
+    hasMaterials: materials.length > 0,
+  });
   const categoryInitials = initialsFrom(page.category.label);
   const viewerInitials = userInitials(viewer);
   const nextVideo = page.nextVideo;
@@ -269,8 +307,24 @@ export function VideoWatchContent({
               isStudioAdmin={isStudioAdmin}
               autoPlay={autoPlay}
               onEnded={() => {
-                if (!autoPlayEnabled || !nextVideo) return;
-                navigateToVideo(videoWatchHref(page.category, nextVideo), true);
+                const action = videoEndAction({
+                  subcategoryComplete: page.subcategoryComplete,
+                  hasMaterials: materials.length > 0,
+                  autoPlay: autoPlayEnabled,
+                  hasNextVideo: !!nextVideo,
+                });
+                if (action === "materials") {
+                  setRelatedPanel({
+                    videoId: page.video.id,
+                    tab: "materials",
+                    materialsPrioritized: true,
+                  });
+                } else if (action === "next-video" && nextVideo) {
+                  navigateToVideo(
+                    videoWatchHref(page.category, nextVideo),
+                    true,
+                  );
+                }
               }}
             />
 
@@ -387,6 +441,20 @@ export function VideoWatchContent({
           autoPlay={autoPlayEnabled}
           onAutoPlayChange={setAutoPlayPreference}
           onNavigate={navigateToVideo}
+          selectedTab={
+            currentPanel?.tab ?? (completedMaterials ? "materials" : "videos")
+          }
+          materialsPrioritized={
+            currentPanel?.materialsPrioritized ?? completedMaterials
+          }
+          onTabChange={(tab) =>
+            setRelatedPanel({
+              videoId: page.video.id,
+              tab,
+              materialsPrioritized:
+                currentPanel?.materialsPrioritized ?? completedMaterials,
+            })
+          }
         />
       </div>
     </main>
