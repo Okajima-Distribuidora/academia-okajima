@@ -9,7 +9,6 @@ import type {
 } from "@/lib/home/catalog";
 import type { HomeShowcaseSection } from "@/lib/home/showcase-sections";
 import { FeaturedVideo } from "./featured-video";
-import { HomeMaterials } from "./home-materials";
 import { VideoCarousel } from "./video-carousel";
 
 export function HomeShowcase({
@@ -112,9 +111,9 @@ export function HomeShowcase({
                     title={subcategory.label}
                     HeadingIcon={IconTag}
                     videos={videos}
+                    materials={materials?.materials}
                     categorySlug={category.slug}
                   />
-                  {materials && <HomeMaterials section={materials} />}
                 </div>
               ))}
             </div>

@@ -18,7 +18,6 @@ import { libraryAssetUrl } from "@/hooks/queries/use-library";
 import type { LibraryComplementaryMaterial } from "@/lib/library/contracts";
 import { libraryFileExtension } from "@/lib/library/file-extension";
 import { formatLibraryBytes } from "@/lib/library/format";
-import { cn } from "@/lib/utils";
 
 function MaterialItem({
   material,
@@ -78,10 +77,8 @@ function MaterialItem({
 
 export function ComplementaryMaterialsList({
   materials,
-  layout = "list",
 }: {
   materials: LibraryComplementaryMaterial[];
-  layout?: "list" | "grid";
 }) {
   if (!materials.length)
     return (
@@ -99,14 +96,7 @@ export function ComplementaryMaterialsList({
       </Empty>
     );
   return (
-    <ul
-      className={cn(
-        "gap-3",
-        layout === "grid"
-          ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 [&>li>a]:h-full"
-          : "flex flex-col",
-      )}
-    >
+    <ul className="flex flex-col gap-3">
       {materials.map((material) => (
         <li key={material.id}>
           <MaterialItem material={material} />

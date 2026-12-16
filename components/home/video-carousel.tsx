@@ -5,7 +5,6 @@ import {
   IconChevronRight,
   IconTag,
 } from "@tabler/icons-react";
-import Link from "@/components/navigation/app-link";
 import {
   type ComponentType,
   type ReactNode,
@@ -14,8 +13,10 @@ import {
   useRef,
   useState,
 } from "react";
+import { HomeMaterialCard } from "@/components/home/home-material-card";
 
 import { RecentVideoCardContent } from "@/components/home/recent-video-card-content";
+import Link from "@/components/navigation/app-link";
 import { Button } from "@/components/ui/button";
 import {
   Progress,
@@ -25,6 +26,7 @@ import {
 import type { RecentVideo } from "@/lib/home/catalog";
 import type { ModuleProgress } from "@/lib/home/module-progress";
 import { videoWatchHref } from "@/lib/home/navigation";
+import type { LibraryComplementaryMaterial } from "@/lib/library/contracts";
 import { cn } from "@/lib/utils";
 
 interface HeadingIconProps {
@@ -40,6 +42,7 @@ export function VideoCarousel({
   headingAction,
   HeadingIcon = IconTag,
   videos,
+  materials = [],
   categorySlug,
   progress,
   progressClassName,
@@ -52,6 +55,7 @@ export function VideoCarousel({
   headingAction?: ReactNode;
   HeadingIcon?: ComponentType<HeadingIconProps>;
   videos: RecentVideo[];
+  materials?: LibraryComplementaryMaterial[];
   categorySlug: string;
   progress?: ModuleProgress;
   progressClassName?: string;
@@ -60,7 +64,9 @@ export function VideoCarousel({
   const trackRef = useRef<HTMLUListElement>(null);
   const [canScrollBackward, setCanScrollBackward] = useState(false);
   const [canScrollForward, setCanScrollForward] = useState(false);
-  const videoSetKey = videos.map((video) => video.id).join(":");
+  const itemsKey = `${videos.map((video) => video.id).join(":")}|${materials.map((material) => material.id).join(":")}`;
+  const previousItemsKey = useRef<string | null>(null);
+  const contentLabel = materials.length ? "conteúdos" : "vídeos";
 
   const updateScrollState = useCallback(() => {
     const track = trackRef.current;
@@ -89,11 +95,13 @@ export function VideoCarousel({
 
   useEffect(() => {
     const track = trackRef.current;
-    if (!track) return;
+    if (!track || previousItemsKey.current === itemsKey) return;
+    previousItemsKey.current = itemsKey;
 
     track.scrollTo({ left: 0 });
-    requestAnimationFrame(updateScrollState);
-  }, [updateScrollState, videoSetKey]);
+    const frame = requestAnimationFrame(updateScrollState);
+    return () => cancelAnimationFrame(frame);
+  }, [updateScrollState, itemsKey]);
 
   function scrollByCard(direction: -1 | 1) {
     const track = trackRef.current;
@@ -127,7 +135,7 @@ export function VideoCarousel({
     });
   }
 
-  if (videos.length === 0) return null;
+  if (videos.length === 0 && materials.length === 0) return null;
 
   return (
     <section className="home-recent-videos" aria-labelledby={headingId}>
@@ -170,7 +178,7 @@ export function VideoCarousel({
           ref={trackRef}
           id={listId}
           className="home-recent-track"
-          aria-label={`Lista de vídeos: ${title}`}
+          aria-label={`Lista de ${materials.length ? "vídeos e arquivos" : "vídeos"}: ${title}`}
         >
           {videos.map((video) => (
             <li key={video.id}>
@@ -188,6 +196,11 @@ export function VideoCarousel({
               </Link>
             </li>
           ))}
+          {materials.map((material) => (
+            <li key={`file-${material.id}`}>
+              <HomeMaterialCard material={material} />
+            </li>
+          ))}
         </ul>
         {canScrollBackward ? (
           <Button
@@ -195,7 +208,7 @@ export function VideoCarousel({
             variant="ghost"
             size="icon"
             className="home-featured-control home-recent-control home-recent-previous"
-            aria-label={`Mostrar vídeos anteriores de ${title}`}
+            aria-label={`Mostrar ${contentLabel} anteriores de ${title}`}
             aria-controls={listId}
             onClick={() => scrollByCard(-1)}
           >
@@ -208,7 +221,7 @@ export function VideoCarousel({
             variant="ghost"
             size="icon"
             className="home-featured-control home-recent-control home-recent-next"
-            aria-label={`Mostrar mais vídeos de ${title}`}
+            aria-label={`Mostrar mais ${contentLabel} de ${title}`}
             aria-controls={listId}
             onClick={() => scrollByCard(1)}
           >
