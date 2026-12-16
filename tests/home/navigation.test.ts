@@ -46,7 +46,7 @@ test("site URL: preserva HTTP local e rejeita protocolos não suportados", (t) =
   process.env.APP_URL = "ftp://academia.example.com";
   assert.throws(() => absoluteSiteUrl("/studio"), /HTTP ou HTTPS/);
   delete process.env.APP_URL;
-  assert.equal(absoluteSiteUrl("/studio"), "http://localhost:3334/studio");
+  assert.equal(absoluteSiteUrl("/studio"), "http://localhost:3344/studio");
 });
 
 test("home: mantém a ordem e os destinos solicitados", () => {

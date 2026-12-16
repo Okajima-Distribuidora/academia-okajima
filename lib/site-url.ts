@@ -1,5 +1,5 @@
 export function absoluteSiteUrl(path: string) {
-  const configuredUrl = process.env.APP_URL?.trim() || "http://localhost:3334";
+  const configuredUrl = process.env.APP_URL?.trim() || "http://localhost:3344";
   const origin = new URL(
     /^[a-z][a-z\d+.-]*:\/\//i.test(configuredUrl)
       ? configuredUrl
