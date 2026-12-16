@@ -195,19 +195,26 @@ export async function checkPublicContentBrowser(
     assert.ok(ethicsSubcategory);
     const ethicsHref = `/biblioteca?category=${ethicsSubcategory.category_id}&subcategory=${ethicsSubcategory.id}`;
     await expect(ethicsLink).toHaveAttribute("href", ethicsHref);
-    const materialsSection = editor
-      .locator('section[aria-labelledby^="home-materials-"]')
-      .filter({
-        has: editor.locator(`a[href="/biblioteca/arquivo/${fileId}"]`),
-      });
+    const materialsSection = editor.locator("ul.home-recent-track").filter({
+      has: editor.locator(`a[href="/biblioteca/arquivo/${fileId}"]`),
+    });
     const homeFile = materialsSection.locator(
       `a[href="/biblioteca/arquivo/${fileId}"]`,
     );
     await expect(homeFile).toBeVisible();
     assert.ok(
       await materialsSection.evaluate((section) => {
-        return !!section.previousElementSibling?.querySelector(
-          'ul[id$="-videos"]',
+        const links = [...section.querySelectorAll("li > a")];
+        const firstFile = links.findIndex((link) =>
+          link.getAttribute("href")?.startsWith("/biblioteca/arquivo/"),
+        );
+        return (
+          firstFile > 0 &&
+          links
+            .slice(firstFile)
+            .every((link) =>
+              link.getAttribute("href")?.startsWith("/biblioteca/arquivo/"),
+            )
         );
       }),
     );
