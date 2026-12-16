@@ -9,9 +9,11 @@ export async function listComplementaryMaterials(
   {
     categoryIds = [],
     subcategoryIds = [],
+    publicOnly = false,
   }: {
     categoryIds?: readonly number[];
     subcategoryIds?: readonly number[];
+    publicOnly?: boolean;
   },
   client?: Pick<Prisma.TransactionClient, "$queryRaw">,
 ): Promise<LibraryComplementaryMaterial[]> {
@@ -39,6 +41,7 @@ export async function listComplementaryMaterials(
     INNER JOIN academy_library_versions v
       ON v.id = p.library_version_id AND v.post_id = p.id
     WHERE p.active = 1 AND p.library_privacy = 'public'
+      AND (${publicOnly} = FALSE OR p.public_access = TRUE)
       AND p.library_archived_at IS NULL AND p.library_deleted_at IS NULL
       AND TRIM(p.title) <> '' AND v.status = 'ready' AND v.deleted_at IS NULL
       AND EXISTS (

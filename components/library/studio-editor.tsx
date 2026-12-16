@@ -50,8 +50,10 @@ export function LibraryStudioEditor({
   initialComments,
   initialCommentsPage,
   initialAnalytics,
+  publicAccessControl,
 }: {
   id: number;
+  publicAccessControl?: React.ReactNode;
   folders: LibraryFolder[];
   initialComments: LibraryCommentsPage;
   initialCommentsPage: number;
@@ -99,6 +101,7 @@ export function LibraryStudioEditor({
     <div className="flex min-w-0 flex-1 flex-col">
       <div hidden={tab !== "details"}>
         <LibraryFileDetails
+          publicAccessControl={publicAccessControl}
           file={file}
           versions={versions}
           coverRevision={query.dataUpdatedAt}

@@ -14,19 +14,21 @@ export function useLibraryReading({
   studio,
   renderedPage,
   container,
+  enabled = true,
 }: {
   id: number;
   versionId?: string;
   studio: boolean;
   renderedPage: number | null;
   container: RefObject<HTMLDivElement | null>;
+  enabled?: boolean;
 }) {
   const pageRef = useRef(renderedPage);
   useEffect(() => {
     pageRef.current = renderedPage;
   }, [renderedPage]);
   useEffect(() => {
-    if (studio || !versionId) return;
+    if (!enabled || studio || !versionId) return;
     const endpoint = `/api/library/${id}/reading`;
     const sessionId = crypto.randomUUID();
     const pages: PageTimes = {};
@@ -195,5 +197,5 @@ export function useLibraryReading({
       window.removeEventListener("focus", activity);
       window.removeEventListener("pagehide", pause);
     };
-  }, [id, versionId, studio, container]);
+  }, [id, versionId, studio, container, enabled]);
 }

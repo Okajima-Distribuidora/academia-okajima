@@ -7,15 +7,13 @@ import { okajimaLetteringMask } from "./okajima-lettering-mask";
 
 export function AcademyWordmark({
   captionAlign = "left",
+  navigable = true,
 }: {
   captionAlign?: "left" | "center";
+  navigable?: boolean;
 }) {
-  return (
-    <Link
-      href="/"
-      aria-label="Academia Okajima — início"
-      className="flex h-11 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring sm:gap-3"
-    >
+  const artwork = (
+    <>
       <span className="relative block aspect-11/12 w-7 shrink-0 sm:w-8">
         <Image
           src={academyBirdImage}
@@ -50,6 +48,17 @@ export function AcademyWordmark({
           Academia
         </span>
       </span>
+    </>
+  );
+  const className =
+    "flex h-11 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring sm:gap-3";
+  return navigable ? (
+    <Link href="/" aria-label="Academia Okajima — início" className={className}>
+      {artwork}
     </Link>
+  ) : (
+    <span role="img" aria-label="Academia Okajima" className={className}>
+      {artwork}
+    </span>
   );
 }

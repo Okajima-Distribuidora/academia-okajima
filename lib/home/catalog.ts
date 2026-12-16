@@ -1273,9 +1273,15 @@ export async function getVideoWatchPage(
     .where("academy_subcategories.is_active", "=", 1);
   const { getCurrentUser } = await import("@/lib/auth/session");
   const viewer = await getCurrentUser();
-  if (!viewer) return null;
   const videoRow = await readyVideosQuery()
-    .where("privacy", "in", watchableVideoPrivacies(viewer.isStudioAdmin))
+    .$if(!viewer, (query) =>
+      query.where("public_access", "=", 1).where("privacy", "=", 0),
+    )
+    .where(
+      "privacy",
+      "in",
+      watchableVideoPrivacies(viewer?.isStudioAdmin ?? false),
+    )
     .select([
       "id",
       "video_id",
@@ -1315,6 +1321,7 @@ export async function getVideoWatchPage(
     .where((eb) =>
       eb.or([eb("videos.privacy", "=", 0), eb("videos.id", "=", videoRow.id)]),
     )
+    .$if(!viewer, (query) => query.where("videos.public_access", "=", 1))
     .select([
       "videos.id",
       "videos.time",
@@ -1331,6 +1338,7 @@ export async function getVideoWatchPage(
   );
   const relatedRows = relatedIds.length
     ? await publicVideosQuery()
+        .$if(!viewer, (query) => query.where("public_access", "=", 1))
         .where("id", "in", relatedIds)
         .select([
           "id",
@@ -1366,7 +1374,13 @@ export async function getVideoWatchPage(
       viewerId
         ? getVideoReactionSummary({ videoId: videoRow.id, userId: viewerId })
         : Promise.resolve({ likesCount: 0, viewerReaction: null }),
-      listVideoCommentsPage({ videoId: videoRow.id, viewerId, includeHidden }),
+      viewer
+        ? listVideoCommentsPage({
+            videoId: videoRow.id,
+            viewerId,
+            includeHidden,
+          })
+        : Promise.resolve({ comments: [], nextCursor: null }),
       listVideoSubcategories(videoRow.id, category.id),
     ]);
 

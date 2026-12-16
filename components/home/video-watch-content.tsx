@@ -62,8 +62,10 @@ function RelatedVideos({
   selectedTab,
   onTabChange,
   materialsPrioritized,
+  guest = false,
 }: {
   page: VideoWatchPage;
+  guest?: boolean;
   materials: LibraryComplementaryMaterial[];
   autoPlay: boolean;
   onAutoPlayChange: (checked: boolean) => void;
@@ -102,18 +104,22 @@ function RelatedVideos({
           </TabsTrigger>
         </TabsList>
         <TabsContent value="videos" className="flex flex-col gap-4">
-          <Field orientation="horizontal" className="justify-between">
-            <FieldLabel htmlFor="video-autoplay">
-              Reprodução automática
-            </FieldLabel>
-            <Switch
-              id="video-autoplay"
-              aria-label="Reprodução automática"
-              checked={autoPlay}
-              onCheckedChange={onAutoPlayChange}
-            />
-          </Field>
-          <Separator />
+          {!guest && (
+            <>
+              <Field orientation="horizontal" className="justify-between">
+                <FieldLabel htmlFor="video-autoplay">
+                  Reprodução automática
+                </FieldLabel>
+                <Switch
+                  id="video-autoplay"
+                  aria-label="Reprodução automática"
+                  checked={autoPlay}
+                  onCheckedChange={onAutoPlayChange}
+                />
+              </Field>
+              <Separator />
+            </>
+          )}
           {page.relatedVideos.length > 0 ? (
             <ul className="flex flex-col gap-3">
               {page.relatedVideos.map((video) => (
@@ -233,10 +239,12 @@ export function VideoWatchContent({
   videoCompleted = false,
   isStudioAdmin,
   autoPlay = false,
+  guest = false,
 }: {
   page: VideoWatchPage;
   materials: LibraryComplementaryMaterial[];
-  viewer: WatchViewer;
+  viewer?: WatchViewer;
+  guest?: boolean;
   resumePositionSeconds: number;
   videoCompleted?: boolean;
   isStudioAdmin: boolean;
@@ -261,15 +269,16 @@ export function VideoWatchContent({
     hasMaterials: materials.length > 0,
   });
   const categoryInitials = initialsFrom(page.category.label);
-  const viewerInitials = userInitials(viewer);
+  const viewerInitials = viewer ? userInitials(viewer) : "";
   const nextVideo = page.nextVideo;
   const isNavigating = navigatingFromVideoId === page.video.id;
 
   useEffect(() => {
+    if (guest) return;
     setAutoPlayEnabled(
       window.localStorage.getItem(AUTOPLAY_PREFERENCE_KEY) === "true",
     );
-  }, []);
+  }, [guest]);
 
   const setAutoPlayPreference = useCallback((checked: boolean) => {
     setAutoPlayEnabled(checked);
@@ -300,6 +309,7 @@ export function VideoWatchContent({
         <div className="watch-primary">
           <section className="watch-main flex min-w-0 flex-col gap-5">
             <VideoProgressPlayer
+              guest={guest}
               videoId={page.video.id}
               vimeoId={page.video.vimeoId!}
               title={page.video.title}
@@ -398,22 +408,24 @@ export function VideoWatchContent({
                       </div>
                     ) : null}
                   </div>
-                  <div
-                    className="flex flex-wrap items-center gap-2"
-                    role="group"
-                    aria-label="Ações do vídeo"
-                  >
-                    <VideoReactions
-                      key={page.video.id}
-                      videoId={page.video.id}
-                      initialLikesCount={page.likesCount}
-                      initialReaction={page.viewerReaction}
-                    />
-                    <VideoShareDialog
-                      href={videoWatchHref(page.category, page.video)}
-                      title={page.video.title}
-                    />
-                  </div>
+                  {!guest && (
+                    <div
+                      className="flex flex-wrap items-center gap-2"
+                      role="group"
+                      aria-label="Ações do vídeo"
+                    >
+                      <VideoReactions
+                        key={page.video.id}
+                        videoId={page.video.id}
+                        initialLikesCount={page.likesCount}
+                        initialReaction={page.viewerReaction}
+                      />
+                      <VideoShareDialog
+                        href={videoWatchHref(page.category, page.video)}
+                        title={page.video.title}
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -426,16 +438,19 @@ export function VideoWatchContent({
             </section>
           </section>
 
-          <VideoComments
-            videoId={page.video.id}
-            viewerInitials={viewerInitials}
-            isStudioAdmin={isStudioAdmin}
-            initialComments={page.comments}
-            initialNextCursor={page.commentsNextCursor}
-          />
+          {!guest && (
+            <VideoComments
+              videoId={page.video.id}
+              viewerInitials={viewerInitials}
+              isStudioAdmin={isStudioAdmin}
+              initialComments={page.comments}
+              initialNextCursor={page.commentsNextCursor}
+            />
+          )}
         </div>
 
         <RelatedVideos
+          guest={guest}
           page={page}
           materials={materials}
           autoPlay={autoPlayEnabled}

@@ -28,6 +28,8 @@ export interface LangsTable {
 }
 
 export interface VideosTable {
+  public_access: Generated<number>;
+  public_access_updated_at: Generated<Date | null>;
   id: Generated<number>;
   video_id: Generated<string>;
   user_id: Generated<number>;

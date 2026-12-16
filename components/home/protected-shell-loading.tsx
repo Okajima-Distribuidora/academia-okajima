@@ -29,7 +29,11 @@ function LoadingSidebar() {
  * It is intentionally independent of user and navigation data, so it can
  * stream before the protected layout resolves its session and catalog queries.
  */
-export function ProtectedShellLoading() {
+export function ProtectedShellLoading({
+  showSidebar = true,
+}: {
+  showSidebar?: boolean;
+}) {
   return (
     <div
       role="status"
@@ -45,7 +49,7 @@ export function ProtectedShellLoading() {
         <Skeleton className="size-9 rounded-full" />
       </header>
       <div className="flex min-w-0 flex-1">
-        <LoadingSidebar />
+        {showSidebar && <LoadingSidebar />}
         <ProtectedContentLoading />
       </div>
     </div>

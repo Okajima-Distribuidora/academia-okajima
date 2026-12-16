@@ -22,7 +22,8 @@
     "test:db": "node --env-file=.env.local --conditions=react-server --import tsx --test tests/auth/database.test.ts tests/auth/theme-database.test.ts",
     "test:http": "node --env-file=.env.local --conditions=react-server --import tsx --test tests/auth/http.test.ts",
     "test:watch-time": "node --conditions=react-server --import tsx --test tests/home/watch-time.test.ts tests/home/watch-time-client.test.ts",
-    "test:watch-time:db": "node --env-file=.env.local --conditions=react-server --import tsx --test tests/home/watch-time-database.test.ts"
+    "test:watch-time:db": "node --env-file=.env.local --conditions=react-server --import tsx --test tests/home/watch-time-database.test.ts",
+    "test:public-content": "node --env-file=.env.local --conditions=react-server --import tsx --test tests/public-content/access-database.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
