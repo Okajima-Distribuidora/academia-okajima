@@ -213,14 +213,21 @@ export async function libraryCatalog(
   };
 }
 export async function libraryFile(id: number, studio = false, isAdmin = false) {
-  const post = await db().pt_posts.findUnique({ where: { id } });
+  const [post, links] = await Promise.all([
+    db().pt_posts.findUnique({ where: { id } }),
+    db().academy_library_subcategories.findMany({ where: { post_id: id } }),
+  ]);
   if (!post || post.library_deleted_at) return null;
-  const links = await db().academy_library_subcategories.findMany({
-    where: { post_id: id },
-  });
-  const allSubs = await db().academy_subcategories.findMany({
-    where: { id: { in: links.map((l) => l.subcategory_id) } },
-  });
+  const [allSubs, version] = await Promise.all([
+    db().academy_subcategories.findMany({
+      where: { id: { in: links.map((l) => l.subcategory_id) } },
+    }),
+    post.library_version_id
+      ? db().academy_library_versions.findFirst({
+          where: { id: post.library_version_id, post_id: id, status: "ready" },
+        })
+      : null,
+  ]);
   const categories = await db().academy_categories.findMany({
     where: { id: { in: allSubs.map((s) => s.category_id) } },
   });
@@ -231,11 +238,6 @@ export async function libraryFile(id: number, studio = false, isAdmin = false) {
   );
   const sub = activeSubs[0] ?? allSubs[0] ?? null;
   const category = categories.find((c) => c.id === sub?.category_id) ?? null;
-  const version = post.library_version_id
-    ? await db().academy_library_versions.findFirst({
-        where: { id: post.library_version_id, post_id: id, status: "ready" },
-      })
-    : null;
   if (
     !studio &&
     ((post.library_privacy === "unlisted" ? !isAdmin : post.active !== 1) ||
@@ -267,8 +269,22 @@ export async function libraryAccess(
   download = false,
   viewer?: { userId: number; requestId: string; isAdmin?: boolean },
 ) {
+  return (
+    await resolveLibraryAccess(id, kind, studio, versionId, download, viewer)
+  ).url;
+}
+
+export async function resolveLibraryAccess(
+  id: number,
+  kind: string,
+  studio: boolean,
+  requestedVersionId?: string,
+  download = false,
+  viewer?: { userId: number; requestId: string; isAdmin?: boolean },
+) {
   const item = await libraryFile(id, studio, viewer?.isAdmin);
   if (!item) throw new Error("Arquivo não disponível.");
+  const versionId = requestedVersionId ?? item.version?.id;
   if (kind === "cover-candidate") {
     if (!studio || !versionId) throw new Error("Sem permissão.");
     const cover = await db().academy_library_uploads.findFirst({
@@ -281,18 +297,21 @@ export async function libraryAccess(
       }))
     )
       throw new Error("Miniatura indisponível.");
-    return signedLibraryUrl(cover.bucket, cover.path);
+    return { url: await signedLibraryUrl(cover.bucket, cover.path), versionId };
   }
   if (kind === "cover") {
     if (!item.post.library_cover_path || !item.post.library_cover_bucket)
       throw new Error("Capa indisponível.");
-    return signedLibraryUrl(
-      item.post.library_cover_bucket,
-      item.post.library_cover_path,
-    );
+    return {
+      url: await signedLibraryUrl(
+        item.post.library_cover_bucket,
+        item.post.library_cover_path,
+      ),
+      versionId,
+    };
   }
   const version =
-    versionId && studio
+    versionId && studio && versionId !== item.version?.id
       ? await db().academy_library_versions.findFirst({
           where: { id: versionId, post_id: id, status: "ready" },
         })
@@ -313,7 +332,7 @@ export async function libraryAccess(
       viewer.requestId,
     );
   }
-  return url;
+  return { url, versionId: version.id };
 }
 async function queueDelete(
   tx: Tx,

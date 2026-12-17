@@ -40,6 +40,13 @@ export async function publicContentSource(kind: PublicContentKind, id: number) {
       description: decodeLegacyText(item.post.description),
       enabled: item.post.public_access,
       version: item.version,
+      cover:
+        item.post.library_cover_bucket && item.post.library_cover_path
+          ? {
+              bucket: item.post.library_cover_bucket,
+              path: item.post.library_cover_path,
+            }
+          : null,
       vimeoId: null,
     };
   }
@@ -75,6 +82,7 @@ export async function publicContentSource(kind: PublicContentKind, id: number) {
     description: decodeLegacyText(video.description ?? ""),
     enabled: video.public_access,
     version: null,
+    cover: null,
     vimeoId,
   };
 }
